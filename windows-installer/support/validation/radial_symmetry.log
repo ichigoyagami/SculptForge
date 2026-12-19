@@ -1,0 +1,12 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/radial_symmetry/shots/transform-palette.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/radial_symmetry/shots/cursors-from-above.png
+remember one_stroke = 2080
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/radial_symmetry/shots/radial-stroke.png
+remember unmasked = 0
+remember radial_mask = 4816
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/radial_symmetry/shots/radial-mask.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/radial_symmetry/shots/local.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/radial_symmetry.sfui (173 frames)

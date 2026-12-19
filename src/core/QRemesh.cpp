@@ -276,7 +276,7 @@ struct Level {
     std::vector<uint8_t> ctype;
     std::vector<vec3> cdir, cpos;
     std::vector<uint8_t> boundary;  // on an open edge of the mesh
-    std::vector<vec3> color;        // polypaint (usePolypaint only)
+    std::vector<vec3> color;        // vertex paint (useVertex paint only)
     // QRemesh Guides: how strongly (0..1) the orientation turns to the nearest curve's direction gdir (empty
     // without guides).
     std::vector<float> gw;
@@ -329,7 +329,7 @@ void computeMeanEdge(Level& l) {
 }
 
 // Level 0 from the working mesh: vertex graph, area-weighted normals, constraints on open edges and (with
-// keepGroups) polygroup borders.
+// keepGroups) face group borders.
 Level buildFinest(const WorkMesh& m, bool keepGroups, float sharpCos, std::vector<std::pair<vec3, vec3>>& boundarySegs,
                   std::vector<uint8_t>& boundarySegIsCut, std::vector<std::pair<vec3, vec3>>& borderSegs, int symAxis) {
     Level l;
@@ -424,7 +424,7 @@ Level buildFinest(const WorkMesh& m, bool keepGroups, float sharpCos, std::vecto
         }
     }
 
-    // Feature edges: open edges and polygroup borders.
+    // Feature edges: open edges and face group borders.
     l.ctype.assign(nv, kFree);
     l.cdir.assign(nv, vec3(0.0f));
     l.cpos = l.V;
@@ -433,7 +433,7 @@ Level buildFinest(const WorkMesh& m, bool keepGroups, float sharpCos, std::vecto
     for (const EdgeInfo& e : edges) {
         const bool open = e.count == 1;
         bool border = keepGroups && e.count == 2 && m.group[e.t0] != m.group[e.t1];
-        if (!border && sharpCos < 1.0f && e.count == 2) { // a hard edge (Detect Edges)
+        if (!border && sharpCos < 1.0f && e.count == 2) { // a hard edge (Keep Hard Edges)
             const glm::uvec3 a = m.T[e.t0], b = m.T[e.t1];
             const vec3 na = safeNormalize(glm::cross(m.P[a.y] - m.P[a.x], m.P[a.z] - m.P[a.x]));
             const vec3 nb = safeNormalize(glm::cross(m.P[b.y] - m.P[b.x], m.P[b.z] - m.P[b.x]));
@@ -1270,14 +1270,14 @@ void removeDoublets(QuadMesh& q) {
 struct Snapper {
     const TriangleBVH* surface = nullptr;
     const SegmentBVH* boundary = nullptr; // open edges of the source (incl. the symmetry cut)
-    const SegmentBVH* borders = nullptr;  // polygroup borders (Keep Groups) and hard edges
+    const SegmentBVH* borders = nullptr;  // face group borders (Follow Face Groups) and hard edges
     const SegmentBVH* corners = nullptr;  // where several of those meet (as zero-length segments)
     float reach = 1.0f;
     const SegmentBVH* guides = nullptr;   // QRemesh Guides: only the loops' own vertices snap to them
 };
 
 // Tangential relaxation on the source surface; vertices on open edges stay on the source's open edges, those
-// on polygroup borders on the borders.
+// on face group borders on the borders.
 void relax(QuadMesh& q, const Snapper& snap, int iterations, float edge, const QRemeshProgress& progress, float p0,
            float p1, bool& cancelled) {
     const size_t nv = q.P.size();
@@ -1291,7 +1291,7 @@ void relax(QuadMesh& q, const Snapper& snap, int iterations, float edge, const Q
         const uint32_t a = uint32_t(key >> 32), b = uint32_t(key & 0xffffffffu);
         nb[a].push_back(b);
         nb[b].push_back(a);
-        if (uses == 1) open[a] = open[b] = 2; // 2 = open-edge vertex, 1 = polygroup border vertex
+        if (uses == 1) open[a] = open[b] = 2; // 2 = open-edge vertex, 1 = face group border vertex
     }
     std::vector<std::vector<uint32_t>> openNb(nv);
     for (auto [key, uses] : edgeUse) {
@@ -1326,7 +1326,7 @@ void relax(QuadMesh& q, const Snapper& snap, int iterations, float edge, const Q
     parallelFor(nv, [&](size_t b, size_t e) {
         for (size_t v = b; v < e; ++v) q.P[v] = project(uint32_t(v), q.P[v], normal[v]);
     });
-    // Polygroup-border vertices: within a fifth of an edge of a border.
+    // Face group-border vertices: within a fifth of an edge of a border.
     // Vertices on a guide's loop are the ones extracted on it (features): a vertex merely near a guide stays free.
     if (snap.borders || snap.guides)
         for (uint32_t v = 0; v < nv; ++v) {
@@ -1539,7 +1539,7 @@ bool remeshPiece(WorkMesh work, int axis, double wantQuads, const QRemeshOptions
     // Surface the quads snap to (before any subdivision for density: same surface).
     mark("prepare");
     TriangleBVH surface;
-    surface.build(work.P, work.T);
+    if (!surface.build(work.P, work.T, [&] { return report(0.03f); })) return false;
     mark("surface bvh");
     if (!report(0.05f)) return false;
 
@@ -1552,7 +1552,7 @@ bool remeshPiece(WorkMesh work, int axis, double wantQuads, const QRemeshOptions
     mark("refine");
     levels.push_back(buildFinest(work, opt.keepGroups, sharpCos, boundarySegs, boundaryIsCut, borderSegs, axis));
     if (!guides.empty()) {
-        // The flow follows a curve over 0.5 (Curves Strength 0) to 6 quads (1) to each side; a quad is half the
+        // The flow follows a curve over 0.5 (Guide Strength 0) to 6 quads (1) to each side; a quad is half the
         // lattice spacing (each extracted face splits into four).
         const float strength = std::clamp(opt.guideStrength, 0.0f, 1.0f);
         applyGuides(levels[0], guides, spacing * (0.25f + 2.75f * strength), axis, guideSegs, closedGuides);
@@ -1604,7 +1604,7 @@ bool remeshPiece(WorkMesh work, int axis, double wantQuads, const QRemeshOptions
         if (!report(0.20f + 0.20f * float(levels.size() - li) / float(levels.size() - base))) return false;
     }
 
-    // Scale field on the base level: curvature (Adaptive Size) and polypaint density, then normalised to the
+    // Scale field on the base level: curvature (Size Variation) and vertex paint density, then normalised to the
     // wanted number of faces and passed up the hierarchy.
     Level& L = levels[base];
     std::vector<float> rel(L.size(), 1.0f); // relative edge length
@@ -1778,16 +1778,26 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
              const QRemeshProgress& progress, QRemeshStats* stats) {
     const auto start = std::chrono::steady_clock::now();
     static const bool timing = std::getenv("SF_QREMESH_TIMING") != nullptr; // stage times on stderr
+    float lastReported = -1.0f; // (the Cancel checks inside long phases report the same fraction again)
+    auto lastAsked = start;     // timing: a gap between Cancel checks over half a second is printed (gh#226)
     auto report = [&](float f) {
-        if (timing)
-            std::fprintf(stderr, "qremesh %.2f: %.3f s\n", f,
-                         std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+        if (timing) {
+            const auto now = std::chrono::steady_clock::now();
+            const double gap = std::chrono::duration<double>(now - lastAsked).count();
+            if (gap > 0.5)
+                std::fprintf(stderr, "qremesh CANCEL GAP %.2f s before %.2f (from %.2f)\n", gap, f, lastReported);
+            lastAsked = now;
+            if (f != lastReported)
+                std::fprintf(stderr, "qremesh %.2f: %.3f s\n", f, std::chrono::duration<double>(now - start).count());
+        }
+        lastReported = f;
         if (progress && !progress(std::clamp(f, 0.0f, 1.0f))) {
             error = "Quad Remesh cancelled";
             return false;
         }
         return true;
     };
+    auto asked = [&] { return report(std::max(lastReported, 0.0f)); }; // Cancel between steps, the bar where it is
     auto mark = [&](const char* what) {
         if (timing)
             std::fprintf(stderr, "  %-28s %.3f s\n", what,
@@ -1805,8 +1815,8 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     work.P = source.positions;
     work.T = source.triangles;
     work.group.resize(work.T.size());
-    for (uint32_t t = 0; t < work.T.size(); ++t) work.group[t] = source.polygroupAt(t);
-    if (opt.usePolypaint && source.hasColors()) work.color = source.colors;
+    for (uint32_t t = 0; t < work.T.size(); ++t) work.group[t] = source.facegroupAt(t);
+    if (opt.useVertexPaint && source.hasColors()) work.color = source.colors;
     const AABB box = source.bounds();
     const float diag = glm::length(box.extent());
     if (!(diag > 0.0f)) {
@@ -1817,7 +1827,8 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     // The whole sculpt as a query surface: the symmetry test, attributes, and the snap of mirrored vertices.
     TriangleBVH full;
     auto buildFull = [&] {
-        if (full.empty()) full.build(source.positions, source.triangles);
+        if (full.empty() && !full.build(source.positions, source.triangles, [&] { return asked(); })) return false;
+        return asked();
     };
 
     // Symmetry: find the mirror plane (the world's, or the model's own when it sits off the origin) and check
@@ -1826,7 +1837,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     int axis = -1;
     float center = 0.0f;
     if (askedAxis >= 0) {
-        buildFull();
+        if (!buildFull()) return false;
         double totalArea = 0.0;
         for (const glm::uvec3& t : work.T)
             totalArea += 0.5 * glm::length(glm::cross(work.P[t.y] - work.P[t.x], work.P[t.z] - work.P[t.x]));
@@ -1847,6 +1858,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
         best.mean = std::numeric_limits<float>::max();
         for (float c : candidates) {
             const MirrorFit f = mirrorFit(full, work, askedAxis, c, 0.25f * diag);
+            if (!asked()) return false;
             if (timing)
                 std::fprintf(stderr, "  symmetry plane %.4f: mean %.4f, 98%% %.4f (edge %.4f)\n", c, f.mean, f.high, edge);
             if (f.mean < best.mean) best = f, center = c;
@@ -1861,6 +1873,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     if (axis >= 0) {
         for (vec3& p : work.P) p[axis] -= center;
         work = cutAtPlane(work, axis, 1e-6f * diag);
+        if (!asked()) return false;
         if (work.T.empty()) {
             error = "Quad Remesh: nothing on the positive side of the symmetry plane";
             return false;
@@ -1869,9 +1882,9 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
 
     // QRemesh Guides in the working frame: snapped onto the sculpt as it is now (it may have changed since they
     // were drawn) and, with symmetry, mirrored, so a curve drawn on either side guides both.
-    // A guide mostly off the surface (the SubTool was moved after it was drawn) is left out.
+    // A guide mostly off the surface (the Part was moved after it was drawn) is left out.
     std::vector<QRemeshGuide> guides;
-    if (!opt.guides.empty()) buildFull();
+    if (!opt.guides.empty() && !buildFull()) return false;
     for (const QRemeshGuide& g : opt.guides) {
         QRemeshGuide s = g;
         size_t on = 0;
@@ -1952,6 +1965,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     {
         size_t count = 0;
         const std::vector<uint32_t> piece = pieceOfTriangles(work, count);
+        if (!asked()) return false;
         st.pieces = count;
         std::vector<double> pieceArea(count, 0.0);
         double area = 0.0;
@@ -1972,7 +1986,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
                 continue;
             }
             small[i] = 1;
-            // Adaptive Size: a small piece is tightly curved, so it gets denser quads than its area alone gives
+            // Size Variation: a small piece is tightly curved, so it gets denser quads than its area alone gives
             // (up to the 1 / 0.45^2 the curvature allows within a piece); sizes as the radius of a sphere of the
             // same area, against the biggest piece's.
             double weight = 1.0;
@@ -2082,7 +2096,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     }
     parts.clear();
     if (qm.quads.empty() && qm.tris.empty()) {
-        error = "Quad Remesh could not build quads on this surface (try a higher Target or turn Keep Groups off)";
+        error = "Quad Remesh could not build quads on this surface (try a higher Target or turn Follow Face Groups off)";
         return false;
     }
     if (!report(0.94f)) return false;
@@ -2155,7 +2169,7 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     // Attributes from the closest point of the original sculpt.
     const bool needAttr = source.hasMask() || source.hasColors() || opt.keepGroups;
     if (needAttr) {
-        buildFull();
+        if (!buildFull()) return false;
         const float reach = diag;
         if (source.hasMask() || source.hasColors()) {
             if (source.hasMask()) m.ensureMask();
@@ -2173,23 +2187,23 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
                 }
             });
         }
-        if (opt.keepGroups && source.hasPolygroups()) {
-            m.ensurePolygroups();
+        if (opt.keepGroups && source.hasFaceGroups()) {
+            m.ensureFaceGroups();
             const size_t nq = qm.quads.size();
             parallelFor(nq, [&](size_t b, size_t e) {
                 for (size_t q = b; q < e; ++q) {
                     const glm::uvec3 t0 = m.triangles[2 * q], t1 = m.triangles[2 * q + 1];
                     const vec3 c = 0.25f * (m.positions[t0.x] + m.positions[t0.y] + m.positions[t0.z] + m.positions[t1.z]);
                     SurfaceHit hit;
-                    const uint32_t g = full.closestPoint(c, reach, hit) ? source.polygroupAt(hit.prim) : 0u;
-                    m.polygroups[2 * q] = m.polygroups[2 * q + 1] = g;
+                    const uint32_t g = full.closestPoint(c, reach, hit) ? source.facegroupAt(hit.prim) : 0u;
+                    m.facegroups[2 * q] = m.facegroups[2 * q + 1] = g;
                 }
             });
             for (size_t t = 2 * nq; t < m.triangles.size(); ++t) {
                 const glm::uvec3 tri = m.triangles[t];
                 SurfaceHit hit;
                 const vec3 c = (m.positions[tri.x] + m.positions[tri.y] + m.positions[tri.z]) / 3.0f;
-                m.polygroups[t] = full.closestPoint(c, reach, hit) ? source.polygroupAt(hit.prim) : 0u;
+                m.facegroups[t] = full.closestPoint(c, reach, hit) ? source.facegroupAt(hit.prim) : 0u;
             }
         }
     }
@@ -2212,8 +2226,9 @@ bool qremesh(const Mesh& source, const QRemeshOptions& opt, Mesh& out, std::stri
     st.seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     if (opt.measureQuality) st.quality = quadQuality(m, &source);
     if (stats) *stats = st;
+    if (!report(1.0f)) return false; // (a Cancel at the very end writes nothing either)
     out = std::move(m);
-    return report(1.0f);
+    return true;
 }
 
 TopologyReport topologyReport(const Mesh& mesh) {

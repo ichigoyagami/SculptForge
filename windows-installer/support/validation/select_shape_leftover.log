@@ -1,0 +1,11 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/select_shape_leftover/shots/select_after_latch_tray.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/select_shape_leftover/shots/select_after_latch_dragging.png
+remember full = 5120
+remember cx0 = 0
+remember g0 = 1
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/select_shape_leftover/shots/group_isolated_after_latch.png
+  click "Select Circle##select.circle": the item moved 313 px (y, down is positive) between frames (layout settling after the step before)
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/select_shape_leftover.sfui (1345 frames)

@@ -1,0 +1,22 @@
+run ui_look look=classic layout=classic
+run new_sphere subdivisions=3
+env SF_UPDATE_FEED $SCRIPT_DIR/data/update_newer.json
+click "Help##palette.help"
+click "Check for updates##help.check_updates"
+wait_idle 5
+expect_status "RZ build: install a newer RZ installer"
+expect_not "Skip this version"
+expect_value http_requests == 0
+shot rz-update-policy
+expect_not "Update##update.update"
+expect_not "Cancel##update.cancel"
+# The custom installer-only policy applies from Preferences too.
+click "Preferences##palette.preferences"
+click "Updates##preferences.updates"
+expect_text "Install a newer RZ installer"
+click "Check for updates##help.check_updates"
+wait_idle 5
+expect_status "RZ build: install a newer RZ installer"
+expect_not "Update##update.update"
+expect_value http_requests == 0
+shot rz-preferences-update-policy

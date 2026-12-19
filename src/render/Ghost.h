@@ -24,9 +24,13 @@
 
 namespace sf {
 
-// The brush kernels the preview can draw (the rest show no ghost: Smooth, Layer, Nudge, Move, Snake Hook,
+// The brush kernels the preview can draw (the rest show no ghost: Smooth, Layer, Nudge, Move, Tendril,
 // VDM, recipes, masking, painting).
-enum class GhostKind : int32_t { None = 0, Standard, Inflate, Clay, ClayBuildup, Flatten, Crease, Pinch, DamStandard, Trim };
+enum class GhostKind : int32_t { None = 0, Standard, Inflate, Clay, ClayBlock, Flatten, Crease, Pinch, SharpCrease, Trim,
+    // Live Move (SF_LIVE_MOVE=1, app/App.cpp): the Move brush's whole drag. Each dab is one mirror's grab: `normal`
+    // holds its world move, `strength` the grab's weight scale (Sculptor::beginGrab), and the falloff is measured
+    // from the position the GPU holds (the grab's start), as the grab's weights are.
+    Move };
 
 struct GhostDab {
     glm::vec3 center{0.0f}; // surface point (estimated)
@@ -35,14 +39,13 @@ struct GhostDab {
     float strength = 0.0f;  // strength x pressure, 0..1
     glm::vec3 areaCenter{0.0f}; // the brush's area centre (plane brushes), estimated
     float weight = 1.0f;        // < 1: a provisional dab at the predicted head, shown in part
+    glm::vec3 up{0.0f};         // Clay Block: the square tip's top edge in the world (DabParams::alphaUp); zero: a round tip
     uint32_t mirror = 0;        // symmetry pass (0: the dab itself); the shader bounds each pass's dabs together
 };
 
 struct GhostStroke {
     GhostKind kind = GhostKind::None;
     bool invert = false;
-    float clayDepth = 1.0f, damPinch = 0.4f;
-    glm::vec3 direction{0.0f}, alphaUp{0,1,0};
     float focal = 0.0f;
     float edge = 0.0f; // the mesh's edge length under the brush: the preview's cavity shading (curvatureAt) scales with it
     // Grouped by mirror, each group in the order the solver will place its dabs (the solver does every mirror of

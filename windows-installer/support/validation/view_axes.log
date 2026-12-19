@@ -1,0 +1,33 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/front_dark_100_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/back_dark_100_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/top_dark_100_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_100_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_hover_x.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_hover_neg_z.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_hover_disc.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/after_disc_drag.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_100_small.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_100_large.png
+UI scale 150%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_150_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/left_dark_150_medium.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_200_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/front_dark_200_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_200_small.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_dark_200_large.png
+UI scale 100%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_light_100_medium.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_light_hover_y.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/top_light_100_medium.png
+UI scale 150%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/three_quarter_light_150_medium.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/front_light_200_medium.png
+UI scale 100%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_axes/shots/with_view_figure.png
+remember p0 = 0
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/view_axes.sfui (648 frames)

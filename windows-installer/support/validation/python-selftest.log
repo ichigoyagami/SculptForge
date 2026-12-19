@@ -1,0 +1,5 @@
+python fallback home: /opt/codex/runtimes/codex-primary-runtime/dependencies/python
+python home: (none beside the host) (host /workspace/scratch/5ad01a9b8127/release/native/sculptforge_pyhost.so)
+'Created sphere with 320 triangles'
+python selftest ok 3.12.14 /opt/codex/runtimes/codex-primary-runtime/dependencies/python
+sys.path: ['/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python312.zip', '/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12', '/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/lib-dynload', '/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages']

@@ -1,0 +1,15 @@
+[
+  "ai_link_socket_permissions_and_disconnect",
+  "ai_link_long_runtime_folder_still_listens",
+  "ai_link_attach_end_to_end",
+  "discord_socket_owner_check",
+  "discord_session_with_a_fake_discord",
+  "discord_malformed_reply_closes",
+  "discord_reconnects_after_discord_restarts",
+  "discord_bursts_send_the_latest",
+  "discord_killed_process_closes_the_connection",
+  "exit_watchdog_ends_a_stuck_process",
+  "maya_link_server_pairs_and_streams",
+  "maya_link_python_client",
+  "linux_sdl_has_wayland_and_x11_drivers"
+]

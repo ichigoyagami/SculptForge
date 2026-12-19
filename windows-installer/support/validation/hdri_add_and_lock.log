@@ -1,0 +1,30 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+dialog requested: open file (none opens here: /workspace/scratch/5ad01a9b8127/sf/tests/data/hdri/test_sky.hdr)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/hdri-added.png
+add_hdri failed: Pick a .hdr or .exr file
+add_hdri failed: Can't open sf_ui_hdri/nowhere.hdr
+add_hdri failed: This EXR uses PIZ compression, which SculptForge can't read yet: save it uncompressed or as .hdr
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/hdri-missing-view.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/hdri-missing.png
+viewport_shading failed: sky_a can't be used: The file is missing
+remove_hdri failed: That is not an HDRI you added
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/env-view.png
+remember look0 = 0
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/env-view.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/env-view.png
+remember free0 = 0
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/env-view.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/env-rotated.png
+viewport_shading failed: fixed must be world or view
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/pic-a.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/pic-b.png
+view_vs_mark = 3.50706
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/pic-c.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/pic-d.png
+view_vs_mark = 0.0745583
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/pic-e.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/hdri_add_and_lock/shots/pic-f.png
+view_vs_mark = 0.0266223
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/hdri_add_and_lock.sfui (278 frames)

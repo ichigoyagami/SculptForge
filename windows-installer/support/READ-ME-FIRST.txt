@@ -1,20 +1,34 @@
-SculptForge 0.10.8 - Gizmo deformers and upstream merge
+SculptForge 0.14.4 RZ1 - Windows 10/11 x64
 
-Windows 10/11, 64-bit. Install over the earlier custom package using the same installation folder. Earlier custom tools and the supplied upstream additions are merged into this build.
+Run the Setup EXE and launch SculptForge from the Start menu.
+The installer updates this custom package in place. Keep your project files
+in your own folders. The uninstaller removes only named package files.
 
-GIZMO
-Press W for Move, E for Scale or R for Rotate. Click the gear above the Gizmo to open Transform Type. Choose a deformer, then use its orange handle or numeric controls. Reset returns to neutral, Cancel restores the starting mesh, and Accept commits one undo step. Q accepts and returns to Draw. Ctrl+Z cancels an active preview.
+Press B or open the Brush palette / Library Brush tab to choose RZClay,
+RZClayBuildUp, RZSmooth or RZDamStandard beside the standard brushes.
 
-The gear is also available through Customize / Deformers in the Gizmo panel and F3 search. Other icons above the Gizmo control sticky pivot, center, mesh to axis, orientation reset, lock/unlock and all-visible transforms.
+Open RZ Features for custom brush settings, reference images,
+DynaMesh, Knife/Clip/Slice profiles and orientation cube. The native menus
+keep the upstream brush set, Stencil projection, lighting and Sculpt Timeline.
+Transform mode's gear opens the native modifier stack.
 
-GIZMO-DEFORMERS.md describes every supported modifier and its limits. Bevel, Crease, Extender, Project Primitive and Remesh By Union are disabled. Primitive buttons append a SubTool. The initial cages have eight corners; this is not a full copy of ZBrush's deformers.
+Press 1 to repeat the recorded last stroke with its original brush and modifiers.
+See RZ-MERGE.md for the full merge details and tool locations.
 
-EARLIER TOOLS
-Tool > Visibility contains Knife/Clip/Slice and Delete hidden. Delete Hidden is also in Tool > Geometry > Modify Topology and F3 search. Brush palette > Front faces only protects the back of thin surfaces; the shelf shortcut is Front (BackfaceMask in the reference layout). Key 1 repeats the recorded stroke/action with its captured brush settings. The History strip is per SubTool, with the branching Timeline above the canvas. Reference image controls are in the Spotlight/reference panel. See the included guide and CUT-CLIP-SLICE.md for more.
+Use the Start menu's SculptForge - Test Installation shortcut to verify file
+checksums, CLI project roundtrip and selected UI tests on your Windows PC.
+Results are written under LocalAppData\SculptForge\InstallationTests.
+Tests use temporary meshes and isolated app settings.
 
-Upstream brush names: Clay Block is ClayBuildup; Sharp Crease is DamStandard. Classic extended shelves and ZBrush-style input are defaults. Preferences can select optional layouts/input styles; existing saved preferences are retained.
+The source folder contains the corresponding application source ZIP and the
+installer recipe. The standalone Source ZIP provides the same application code.
+The application is GPL-3.0-or-later. See doc/LICENSE and third-party notices.
 
-TEST AND SOURCE
-Start menu > SculptForge > SculptForge - Test Installation verifies package checksums, CLI mesh/project round trips and selected GUI flows. It writes results under LocalAppData/SculptForge/InstallationTests without changing your projects. Windows runtime, graphics/tablet behavior and installer interaction need local testing. TEST-REPORT.txt describes checks performed on the build host.
+Python scripting is included with its own CPython 3.13.9 runtime. Enable it in
+Preferences > Scripts when you want to use Python.
 
-The complete matching application source is at source/SculptForge-main.zip, and in the separate Source ZIP. Installer recipe and rebuild notes are under source/. Features can be extended later.
+This custom build blocks official one-click updates to preserve the RZ additions.
+Use a newer RZ installer to update. MinGW builds do not include the upstream
+MSVC-only Windows WebAssembly plugin runtime. WebRTC is included.
+
+See TEST-REPORT.txt for completed checks and platform limitations.

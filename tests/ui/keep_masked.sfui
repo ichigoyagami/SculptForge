@@ -6,7 +6,7 @@ expect_value masked > 100
 key f
 
 # Voxel Remesh, Keep Masked on: one undo step; the masked vertices are all still masked.
-click "DynaMesh##tool.remesh"
+click "Remesh##tool.remesh"
 expect "Keep Masked##remesh"
 hold ctrl
 hover "Keep Masked##remesh"
@@ -15,14 +15,14 @@ hold none
 remember masked kept
 remember triangles before
 click "Keep Masked##remesh"
-click "DynaMesh##geometry.remesh"
+click "Voxel Remesh##geometry.remesh"
 wait_idle 120
-expect_status DynaMesh:
+expect_status Remeshed to
 expect_value triangles != $before
 expect_value masked >= $kept
-click "PolyF##view.polyf"
+click "Wire##view.wire"
 shot voxel_keep_masked
-click "PolyF##view.polyf"
+click "Wire##view.wire"
 key ctrl+z
 expect_value triangles == $before
 
@@ -42,5 +42,5 @@ wait_idle 120
 expect_status quads
 expect_value quads > 100
 expect_value masked >= $kept
-click "PolyF##view.polyf"
+click "Wire##view.wire"
 shot qremesh_keep_masked

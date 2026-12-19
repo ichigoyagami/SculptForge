@@ -1,0 +1,18 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/panel.png
+remember x = 500
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/behind.png
+remember yaw = 0
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/adjust.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/pair_panel.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/pair_front.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/pair_side.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/pair_orbit.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/reopened.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/linked.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/reference_images/shots/panel_200.png
+UI scale 107%
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/reference_images.sfui (232 frames)

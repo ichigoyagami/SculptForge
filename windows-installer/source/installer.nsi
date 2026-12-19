@@ -1,11 +1,11 @@
-; NSIS 3.09+, built from the modified SculptForge 0.10.8 Windows staging tree.
+; NSIS 3.09+, built from the modified SculptForge 0.14.4 RZ1 Windows staging tree.
 ; Pass paths with -D on Unix or /D on Windows before this script's filename.
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "WinVer.nsh"
 Target amd64-unicode
 Unicode true
-Name "SculptForge 0.10.8"
+Name "SculptForge 0.14.4 RZ1"
 OutFile "${SF_OUTPUT}"
 InstallDir "$PROGRAMFILES64\SculptForge"
 InstallDirRegKey HKLM "Software\SculptForge\BaselineInstaller" "InstallDir"
@@ -13,10 +13,10 @@ RequestExecutionLevel admin
 SetCompressor zlib
 ShowInstDetails show
 ShowUninstDetails show
-VIProductVersion "0.10.8.1"
+VIProductVersion "0.14.4.1"
 VIAddVersionKey "ProductName" "SculptForge"
-VIAddVersionKey "FileDescription" "SculptForge 0.10.8 Gizmo deformers and upstream merge setup"
-VIAddVersionKey "FileVersion" "0.10.8.1"
+VIAddVersionKey "FileDescription" "SculptForge 0.14.4 RZ1 RZ feature merge setup"
+VIAddVersionKey "FileVersion" "0.14.4.1"
 VIAddVersionKey "LegalCopyright" "SculptForge contributors; application GPL-3.0-or-later"
 !define MUI_ICON "${SF_ICON}"
 !define MUI_UNICON "${SF_ICON}"
@@ -64,8 +64,8 @@ Section "Application and source code" SecApp
   File /r "${SF_SOURCE}/*"
   WriteUninstaller "$INSTDIR\Uninstall-SculptForge.exe"
   WriteRegStr HKLM "Software\SculptForge\BaselineInstaller" "InstallDir" "$INSTDIR"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "DisplayName" "SculptForge 0.10.8"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "DisplayVersion" "0.10.8"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "DisplayName" "SculptForge 0.14.4 RZ1"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "DisplayVersion" "0.14.4 RZ1"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "Publisher" "SculptForge contributors"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "DisplayIcon" "$INSTDIR\bin\sculptforge.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\SculptForge-Baseline" "InstallLocation" "$INSTDIR"

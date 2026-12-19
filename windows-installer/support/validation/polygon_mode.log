@@ -1,0 +1,30 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+remember base = 1
+remember faces = 600
+remember tris = 1200
+remember grown = 9
+remember side = 100
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-faces-group.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-faces-group-200.png
+UI scale 100%
+remember boxed = 63
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-box.png
+remember loop = 40
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-edges-loop.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-edges-loop-200.png
+UI scale 100%
+remember ring = 40
+remember pts = 80
+remember pgrown = 160
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-points.png
+remember del = 100
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-delete.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-delete-200.png
+UI scale 100%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_mode/shots/polygon-refused.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/polygon_mode.sfui (420 frames)

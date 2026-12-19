@@ -1,0 +1,32 @@
+run ui_look look=classic layout=classic
+run new_sphere subdivisions=3
+run reference_load path=$SCRIPT_DIR/../data/splat_capture/IMG_0003.png
+expect_value reference_loaded == 1
+run reference_settings opacity=0.4 mesh_opacity=0.5 scale=0.8 rotation=30 front=true
+expect_value reference_opacity == 0.4
+expect_value mesh_opacity == 0.5
+run brush_set_alpha name=cobblestone
+run stencil_load alpha=true reset=true
+expect_value stencil_active == 1
+expect_value reference_loaded == 1
+run save_project path=sf_ui_rz_reference.sfproj
+run reference_settings opacity=0.1 mesh_opacity=1
+run open_project path=sf_ui_rz_reference.sfproj
+expect_value reference_opacity == 0.4
+expect_value mesh_opacity == 0.5
+expect_value reference_loaded == 1
+expect_value stencil_active == 1
+shot reference-and-projection
+
+# Upstream multi-image references and the saved RZ overlay coexist independently.
+run reference_pair front=$SCRIPT_DIR/data/reference/front.png side=$SCRIPT_DIR/data/reference/side.png
+expect_value reference_count == 2
+expect_value reference_loaded == 1
+expect_value mesh_opacity == 0.5
+run save_project path=sf_ui_both_references.sfproj
+run open_project path=sf_ui_both_references.sfproj
+expect_value reference_count == 2
+expect_value reference_loaded == 1
+expect_value reference_opacity == 0.4
+expect_value mesh_opacity == 0.5
+shot both-reference-systems

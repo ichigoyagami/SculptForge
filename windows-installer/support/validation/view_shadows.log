@@ -1,0 +1,12 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/pbr-off.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/pbr-on.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/pbr-strong-soft.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/lit-sphere-off.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/lit-sphere-on.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/material-palette.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_shadows/shots/preferences-display.png
+view_shadows failed: ao and shadows are on, off or auto
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/view_shadows.sfui (129 frames)

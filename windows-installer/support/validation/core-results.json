@@ -1,0 +1,18 @@
+{
+  "full_run_tests": 2089,
+  "full_run_checks": 1667533,
+  "full_run_failed_checks": 15,
+  "initial_failed_cases": [
+    "render_bridge_renders_through_the_helper"
+  ],
+  "targeted_retests": [
+    {
+      "log": "core-render-bridge-retry.log",
+      "tests": 1,
+      "checks": 18,
+      "failed_checks": 0
+    }
+  ],
+  "final_unique_test_cases": 2089,
+  "final_unresolved_failed_cases": 0
+}

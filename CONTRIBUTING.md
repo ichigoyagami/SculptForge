@@ -3,6 +3,16 @@
 Thanks for your interest! SculptForge is GPL-3.0-or-later; by contributing you
 agree your work is licensed under the same terms.
 
+## Contributor Licence Agreement
+
+Before an outside pull request can be merged, its author agrees to the
+[SculptForge Contributor Licence Agreement](docs/CLA.md) once, by commenting this on the pull request:
+
+> I have read the SculptForge Contributor Licence Agreement v1.0 and I agree to it.
+
+You keep the copyright in your work. Contributors who have agreed are listed in
+[CONTRIBUTORS-CLA.md](CONTRIBUTORS-CLA.md). The DCO sign-off below is still required on every commit.
+
 ## Ground rules
 
 - **Clean-room only.** Do not contribute code, shaders, brushes, alphas, icons or
@@ -16,8 +26,8 @@ agree your work is licensed under the same terms.
 
 ## Developer Certificate of Origin
 
-SculptForge uses the [Developer Certificate of Origin 1.1](https://developercertificate.org) (DCO). There is no
-CLA: you keep the copyright to your work and license it under GPL-3.0-or-later.
+SculptForge uses the [Developer Certificate of Origin 1.1](https://developercertificate.org) (DCO), in addition to the
+[Contributor Licence Agreement](docs/CLA.md) above. You keep the copyright to your work.
 
 Sign off every commit with `git commit -s`, which adds a line like this to the commit message:
 
@@ -40,6 +50,19 @@ branch.
 2. Keep changes focused; one feature or fix per pull request.
 3. Each source file starts with the SPDX license header.
 4. CI must pass on Linux, macOS and Windows.
+5. If users will notice the change, add a short note as `changes/<your-branch>.md` (see changes/README.md); the
+   CHANGELOG is written from these at release time, so don't edit CHANGELOG.md or version numbers.
+
+## How pull requests are reviewed
+
+- A maintainer approves the CI run for each push from a contributor outside the team (forks run with a read-only
+  token and no secrets), reads the whole diff, and merges with credit to you in the release notes.
+- Changes to the areas below also get a security review from a code owner (`.github/CODEOWNERS`): CI and release
+  scripts, the build and its dependencies (`CMakeLists.txt`, `cmake/`, `third_party/`, `packaging/`), readers of
+  files people open or download (`src/io/`, projects, packs, images), and anything that talks to the network or
+  other programs (AI and MCP, app links, plugins, scripting, self-update). Expect more questions there, and keep
+  those changes small; a new dependency needs a good reason, a pinned version and its license notice.
+- Every commit needs its sign-off (the DCO check above runs on each pull request).
 
 ## Code style
 
@@ -71,7 +94,15 @@ ctest --test-dir build -L ui                                                  # 
 The step reference is at the top of `src/app/UiTest.cpp`. Tests run headless on simulated time, so most
 take under a second. They use a throwaway settings folder and never touch your own. A failing step stops
 the script and saves `FAIL-line-N.png`, and clicking a missing item lists similarly named items. Clicks
-scroll panels as needed, and clicking an item a person couldn't reach (off screen) fails. CI runs the UI
+scroll panels as needed, and clicking an item a person couldn't reach (off screen) fails.
+
+Under ctest (Linux, macOS) the scripts run warm: the `ui_warm` fixture starts a few `sculptforge --ui-serve`
+servers that make their window and OpenGL context once and then run one script after another, each in a fresh
+app with fresh settings (`tools/test/warm_ui.py`; `src/app/UiServe.h` lists what is reset between scripts). Output
+and exit codes are those of a cold run; a server that crashes reruns its script cold. `SF_UI_COLD=1 ctest ...` runs
+every script in its own process, as does a `# cold` line in a script that changes something the reset can't put
+back. `tools/test/warm_ui.py suite --build build --repeat 3 --shuffle` runs the suite outside ctest and
+`warm_ui.py compare` lists verdicts and screenshots that differ between two such runs. CI runs the UI
 tests on Linux under Xvfb and on Windows with Mesa's software OpenGL, and uploads the screenshots as an
 artifact. CI compiles through ccache (see the comment at the top of `.github/workflows/ci.yml`). Releases: see
 [docs/releasing.md](docs/releasing.md).
@@ -80,7 +111,7 @@ artifact. CI compiles through ccache (see the comment at the top of `.github/wor
 
 `tools/wintest.sh` cross-compiles SculptForge for Windows with llvm-mingw (downloaded once into
 `~/.cache/sculptforge`) and runs every test, UI tests included, under Wine. It catches Windows API, path and
-file-sharing problems before a push; extra arguments go to `ctest` (`tools/wintest.sh -R ui_subtools`). On an
+file-sharing problems before a push; extra arguments go to `ctest` (`tools/wintest.sh -R ui_mask_lasso`). On an
 ARM machine it builds for Windows on ARM, which Wine runs natively.
 
 ## Demo videos

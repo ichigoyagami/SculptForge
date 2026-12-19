@@ -1,0 +1,19 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/xray-parts-panel.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/xray-box-active.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/xray-solo.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/view-resolution-50.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/light-panel.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/light-turned.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/light-turned-studio.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/save-render-panel.png
+remember full = 5120
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/clip-line-dragging.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/clip-line-done.png
+remember open = 4904
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/close-holes-before.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/view_controls/shots/close-holes-after.png
+  click "Clip##cut.clip": the item moved 158 px (y, down is positive) between frames (layout settling after the step before)
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/view_controls.sfui (329 frames)

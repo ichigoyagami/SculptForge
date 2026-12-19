@@ -154,8 +154,30 @@ bool saveGlb(const std::string& path, const std::vector<MeshObjectRef>& objects,
         return accessorCount++;
     };
 
-    // One node and one mesh per object, each with its own morph targets.
+    // One node and one mesh per object, each with its own morph targets. A linked copy (#94, instanceOf) is a
+    // node of its own, placed by its matrix, reusing the first one's mesh.
+    std::vector<int> meshOf(objects.size(), -1);
+    int meshCount = 0;
+    auto addNode = [&](size_t oi) {
+        nodes << (oi ? "," : "") << "{\"mesh\":" << meshOf[oi] << ",\"name\":\"" << jsonEscape(objects[oi].name) << "\"";
+        if (objects[oi].transform != glm::mat4(1.0f)) {
+            std::ostringstream m;
+            m.precision(9);
+            for (int i = 0; i < 16; ++i) m << (i ? "," : "") << glm::value_ptr(objects[oi].transform)[i];
+            nodes << ",\"matrix\":[" << m.str() << "]";
+        }
+        if (const AiProvenance& ai = objects[oi].ai; !ai.empty()) // the AI provenance tag (core/AiProvenance.h): extras, as glTF allows
+            nodes << ",\"extras\":{\"sculptforge_ai\":{\"provider\":\"" << jsonEscape(ai.provider) << "\",\"model\":\"" << jsonEscape(ai.model)
+                  << "\",\"date\":\"" << jsonEscape(ai.date) << "\",\"app\":\"" << jsonEscape(ai.app) << "\",\"role\":\"" << jsonEscape(ai.role) << "\"}}";
+        nodes << "}";
+    };
     for (size_t oi = 0; oi < objects.size(); ++oi) {
+        if (const int first = objects[oi].instanceOf; first >= 0 && size_t(first) < oi && meshOf[size_t(first)] >= 0) {
+            meshOf[oi] = meshOf[size_t(first)];
+            addNode(oi);
+            continue;
+        }
+        meshOf[oi] = meshCount++;
         const Mesh& mesh = *objects[oi].mesh;
         const std::string& name = objects[oi].name;
         // Base shape and its normals.
@@ -172,7 +194,14 @@ bool saveGlb(const std::string& path, const std::vector<MeshObjectRef>& objects,
         std::vector<glm::vec2> texcoords;
         std::vector<glm::uvec3> triangles;
         if (uvs) {
-            std::vector<uint32_t> head(mesh.vertexCount(), ~0u), next; // glTF vertices of each mesh vertex
+            // Mesh vertex v keeps glTF index v (so an import, which welds by first occurrence, restores the order); the
+            // copies the seams need come after. A vertex no triangle uses keeps its slot with UV 0,0.
+            const uint32_t nv = mesh.vertexCount();
+            std::vector<uint32_t> head(nv, ~0u), next(nv, ~0u); // glTF vertices of each mesh vertex
+            std::vector<bool> used(nv, false);
+            source.resize(nv);
+            for (uint32_t v = 0; v < nv; ++v) source[v] = v;
+            texcoords.assign(nv, glm::vec2(0.0f));
             triangles.resize(mesh.triangleCount());
             for (size_t t = 0; t < mesh.triangleCount(); ++t)
                 for (int c = 0; c < 3; ++c) {
@@ -181,10 +210,17 @@ bool saveGlb(const std::string& path, const std::vector<MeshObjectRef>& objects,
                     uint32_t i = head[v];
                     while (i != ~0u && texcoords[i] != uv) i = next[i];
                     if (i == ~0u) {
-                        i = uint32_t(source.size());
-                        source.push_back(v);
-                        texcoords.push_back(uv);
-                        next.push_back(head[v]);
+                        if (!used[v]) {
+                            i = v;
+                            used[v] = true;
+                            texcoords[i] = uv;
+                        } else {
+                            i = uint32_t(source.size());
+                            source.push_back(v);
+                            texcoords.push_back(uv);
+                            next.push_back(~0u);
+                        }
+                        next[i] = head[v];
                         head[v] = i;
                     }
                     triangles[t][c] = i;
@@ -200,7 +236,7 @@ bool saveGlb(const std::string& path, const std::vector<MeshObjectRef>& objects,
         int posAcc = addVec3(uvs ? split(baseMesh.positions) : baseMesh.positions, true);
         int nrmAcc = addVec3(uvs ? split(baseMesh.normals) : baseMesh.normals, false);
         const bool colors = mesh.hasColors() && mesh.colors.size() == mesh.vertexCount();
-        int colorAcc = colors ? addVec3(uvs ? split(mesh.colors) : mesh.colors, false) : -1; // polypaint as COLOR_0 (linear)
+        int colorAcc = colors ? addVec3(uvs ? split(mesh.colors) : mesh.colors, false) : -1; // vertex paint as COLOR_0 (linear)
         int uvAcc = uvs ? addVec2(texcoords) : -1;
 
         const std::vector<glm::uvec3>& tris = uvs ? triangles : mesh.triangles;
@@ -252,9 +288,9 @@ bool saveGlb(const std::string& path, const std::vector<MeshObjectRef>& objects,
             materials << "}";
         }
 
-        nodes << (oi ? "," : "") << "{\"mesh\":" << oi << ",\"name\":\"" << jsonEscape(name) << "\"}";
+        addNode(oi);
         std::ostringstream& json = meshes; // this object's entry in "meshes"
-        json << (oi ? "," : "") << "{\"name\":\"" << jsonEscape(name) << "\",\"primitives\":[{\"attributes\":{\"POSITION\":"
+        json << (meshOf[oi] ? "," : "") << "{\"name\":\"" << jsonEscape(name) << "\",\"primitives\":[{\"attributes\":{\"POSITION\":"
              << posAcc << ",\"NORMAL\":" << nrmAcc;
         if (colors) json << ",\"COLOR_0\":" << colorAcc;
         if (uvs) json << ",\"TEXCOORD_0\":" << uvAcc;

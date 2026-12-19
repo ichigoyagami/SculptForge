@@ -1,0 +1,8 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/primitives_kit/shots/cylinder-lowpoly.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/primitives_kit/shots/cylinder-8.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/primitives_kit/shots/cylinder-fancaps-z.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/primitives_kit/shots/plane-solidified.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/primitives_kit.sfui (157 frames)

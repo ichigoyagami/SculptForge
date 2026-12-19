@@ -67,12 +67,12 @@ Mesh knifePlane(const Mesh& src,glm::vec3 normal,float offset,std::string& error
     auto triangle=[&](Corner a,Corner b,Corner c,uint32_t group,uint8_t hidden){
         if(a.v==b.v || b.v==c.v || c.v==a.v)return false;
         if(glm::length(glm::cross(out.positions[b.v]-out.positions[a.v],out.positions[c.v]-out.positions[a.v]))<eps*eps)return false;
-        out.triangles.push_back({a.v,b.v,c.v});out.polygroups.push_back(group);out.hidden.push_back(hidden);
+        out.triangles.push_back({a.v,b.v,c.v});out.facegroups.push_back(group);out.hidden.push_back(hidden);
         if(src.hasUvs()){out.uvs.push_back(a.uv);out.uvs.push_back(b.uv);out.uvs.push_back(c.uv);}return true;
     };
     uint32_t capGroup=1;
     for(uint32_t ti=0;ti<src.triangleCount();++ti){
-        capGroup=std::max(capGroup,src.polygroupAt(ti)+1);
+        capGroup=std::max(capGroup,src.facegroupAt(ti)+1);
         auto face=src.triangles[ti];std::vector<Corner> polygon;
         for(int j=0;j<3;++j){uint32_t a=face[j],b=face[(j+1)%3];
             glm::vec2 ua=src.hasUvs()?src.uvs[3*ti+j]:glm::vec2(0),ub=src.hasUvs()?src.uvs[3*ti+(j+1)%3]:glm::vec2(0);
@@ -82,7 +82,7 @@ Mesh knifePlane(const Mesh& src,glm::vec3 normal,float offset,std::string& error
         }
         if(polygon.size()<3)continue;
         uint32_t first=uint32_t(out.triangleCount());
-        for(size_t j=1;j+1<polygon.size();++j)triangle(polygon[0],polygon[j],polygon[j+1],src.polygroupAt(ti),src.triangleHidden(ti));
+        for(size_t j=1;j+1<polygon.size();++j)triangle(polygon[0],polygon[j],polygon[j+1],src.facegroupAt(ti),src.triangleHidden(ti));
         if(polygon.size()==4 && out.triangleCount()==first+2)out.pairQuad(first,first+1);
         if(distance[face.x]<=0 && distance[face.y]<=0 && distance[face.z]<=0)triMap[ti]=first;
     }
@@ -154,7 +154,7 @@ Mesh knifePlane(const Mesh& src,glm::vec3 normal,float offset,std::string& error
         }
     }
     std::map<uint64_t,uint32_t> capEdges;
-    for(uint32_t t=0;t<out.triangleCount();++t)if(out.polygroupAt(t)==capGroup){
+    for(uint32_t t=0;t<out.triangleCount();++t)if(out.facegroupAt(t)==capGroup){
         auto face=out.triangles[t];
         for(int e=0;e<3;++e){auto key=edge(face[e],face[(e+1)%3]);auto it=capEdges.find(key);
             if(it==capEdges.end()){capEdges[key]=t;continue;}auto other=it->second;

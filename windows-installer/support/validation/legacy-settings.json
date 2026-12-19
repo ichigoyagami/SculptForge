@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "settings": {
+    "brush": true,
+    "follow_stroke": false,
+    "smooth_passes": 9,
+    "smooth_mode": 1,
+    "clay_depth": 1.39999998,
+    "crease_pinch": 0.649999976,
+    "view_cube": true
+  }
+}

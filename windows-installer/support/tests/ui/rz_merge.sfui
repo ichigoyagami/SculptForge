@@ -1,0 +1,86 @@
+run ui_look look=classic layout=classic
+run new_sphere subdivisions=4
+action view.front
+key f
+expect_value view_cube == 1
+camera 0 0 180
+expect_value camera_roll == 180
+shot upside-down-front
+click "Upright##viewcube"
+expect_value view_roll == 0
+expect_value camera_roll == 0
+action rz.clay
+run rz_brush_settings enabled=true clay_depth=1 passes=0
+run brush_set_alpha name=round
+expect_value rz_brush == 1
+snapshot
+hold alt
+stroke 0.42 0.48 0.58 0.52
+hold none
+wait_idle 10
+expect_value moved > 0
+expect_value rz_replay_samples > 1
+remember rz_geometry_hash clay_sub
+run undo
+action brush.move
+expect_value rz_brush == 0
+key 1
+wait_idle 10
+expect_value rz_geometry_hash == $clay_sub
+expect_value rz_brush == 0
+shot repeated-rz-subtract
+run undo
+hold ctrl
+stroke 0.35 0.42 0.42 0.57
+hold none
+wait_idle 10
+expect_value masked > 0
+remember masked mask_count
+run undo
+key 1
+wait_idle 10
+expect_value masked == $mask_count
+expect_value timeline_steps > 0
+action ui.palette.rz
+expect "Modified Brushes"
+expect "Reference Image"
+expect "Spotlight / Stencil"
+expect "Mirror / Symmetry"
+expect_value "clipped_labels@RZ Features" == 0
+shot rz-menu
+key esc
+action tool.move
+expect "Modifiers##gizmo.modifiers"
+click "Modifiers##gizmo.modifiers"
+expect "##deform_stack_add"
+click "##deform_stack_add"
+click "Stack/Balloon##deform_add_Balloon"
+expect_status "Deform stack"
+shot gizmo-modifiers
+key esc
+action tool.draw
+run rz_new_sphere resolution=24
+expect_status "Quad sphere"
+expect_value quads > 0
+
+# A recorded Ctrl brush keeps its identity when the user later changes the slot.
+run new_sphere subdivisions=4
+action view.front
+key f
+action brush.standard
+run set_modifier_brush ctrl=clay
+hold ctrl
+stroke 0.42 0.48 0.58 0.52
+hold none
+wait_idle 10
+remember rz_geometry_hash modifier_clay
+run undo
+run set_modifier_brush ctrl=flatten
+remember ctrl_brush selected_ctrl
+action brush.move
+key 1
+wait_idle 10
+expect_value rz_geometry_hash == $modifier_clay
+expect_value ctrl_brush == $selected_ctrl
+expect_value rz_brush == 0
+shot modifier-replay

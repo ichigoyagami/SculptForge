@@ -1,0 +1,10 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Python 3.12.14 loaded from /workspace/scratch/5ad01a9b8127/release/native/sculptforge_pyhost.so
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/python_startup/shots/python_startup_ticked.png
+subdivide: 320 -> 1280 triangles, 0 ms
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/python_startup/shots/python_startup_changed.png
+subdivide: 1280 -> 5120 triangles, 1 ms
+subdivide: 5120 -> 20480 triangles, 5 ms
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/python_startup.sfui (456 frames)

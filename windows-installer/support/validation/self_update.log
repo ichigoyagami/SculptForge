@@ -1,0 +1,6 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/self_update/shots/rz-update-policy.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/self_update/shots/rz-preferences-update-policy.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/self_update.sfui (89 frames)

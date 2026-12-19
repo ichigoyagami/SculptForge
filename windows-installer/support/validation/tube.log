@@ -1,0 +1,27 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/panel.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/drawing.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/drawn.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/drawn-200.png
+UI scale 100%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/edit.png
+UI scale 107%
+UI scale 125%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/panel-200.png
+UI scale 100%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/square.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/ribbon.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/taper.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/flat.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/merged.png
+UI scale 111%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/drawing-1440.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/result-1440.png
+UI scale 156%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/drawing-1024.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/tube/shots/result-1024.png
+UI scale 100%
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/tube.sfui (548 frames)

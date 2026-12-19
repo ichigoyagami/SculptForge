@@ -1,0 +1,16 @@
+set(CMAKE_SYSTEM_NAME Windows)
+set(CMAKE_SYSTEM_PROCESSOR AMD64)
+set(SF_LLVM /workspace/scratch/5ad01a9b8127/toolchain/llvm-mingw-20261006-ucrt-ubuntu-22.04-x86_64)
+set(CMAKE_C_COMPILER ${SF_LLVM}/bin/x86_64-w64-mingw32-clang)
+set(CMAKE_CXX_COMPILER ${SF_LLVM}/bin/x86_64-w64-mingw32-clang++)
+set(CMAKE_RC_COMPILER ${SF_LLVM}/bin/x86_64-w64-mingw32-windres)
+set(CMAKE_STRIP ${SF_LLVM}/bin/llvm-strip)
+set(CMAKE_FIND_ROOT_PATH ${SF_LLVM}/x86_64-w64-mingw32)
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-static")
+
+# Cross builds must not discover the Linux host libraries through pkg-config.
+set(CMAKE_DISABLE_FIND_PACKAGE_PkgConfig TRUE CACHE BOOL "" FORCE)

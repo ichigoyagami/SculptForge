@@ -1,0 +1,72 @@
+# RZ variants are first-class entries in the shared picker and library, with separate saved settings.
+run ui_look look=classic layout=classic
+run new_sphere subdivisions=4
+action view.front
+key f
+action brush.clayblock
+key ]
+remember draw_size native_size
+wait 0.1
+key b
+expect "Brushes/RZClay"
+expect "Brushes/RZClayBuildUp"
+expect "Brushes/RZSmooth"
+expect "Brushes/RZDamStandard"
+shot rz-main-brush-picker
+click "Brushes/RZClayBuildUp"
+expect_value rz_brush == 1
+expect_value brush_type == 9
+expect_status "Brush: RZClayBuildUp"
+key ]
+key ]
+remember draw_size rz_size
+snapshot
+stroke 0.40 0.45 0.60 0.55
+wait_idle 10
+expect_value moved > 0
+run undo
+wait 0.1
+key b
+click "Brushes/Clay Block"
+expect_value rz_brush == 0
+expect_value draw_size == $native_size
+wait 0.1
+key b
+click "Brushes/RZClayBuildUp"
+expect_value rz_brush == 1
+expect_value draw_size == $rz_size
+# The other variants select the same distinct identities through the picker.
+wait 0.1
+key b
+click "Brushes/RZClay"
+expect_value rz_brush == 1
+expect_value brush_type == 1
+wait 0.1
+key b
+click "Brushes/RZSmooth"
+expect_value rz_brush == 1
+expect_value brush_type == 2
+wait 0.1
+key b
+click "Brushes/RZDamStandard"
+expect_value rz_brush == 1
+expect_value brush_type == 8
+# A brush picked during polygon or Gizmo work returns to sculpting.
+action tool.move
+wait 0.1
+key b
+click "Brushes/RZClayBuildUp"
+expect_value rz_brush == 1
+snapshot
+stroke 0.42 0.52 0.58 0.48
+wait_idle 10
+expect_value moved > 0
+shot rz-picked-after-gizmo
+# Library entries also select the RZ variant, not its underlying native brush.
+key ,
+click "Library/Brush"
+type "Library/##lbfilter" RZ
+expect "Library/RZClayBuildUp"
+click "Library/RZClayBuildUp"
+expect_value rz_brush == 1
+shot rz-library-brushes

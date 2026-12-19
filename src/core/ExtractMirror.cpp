@@ -26,7 +26,8 @@ float largestSide(const Mesh& mesh) {
     return s > 0.0f ? s : 1.0f;
 }
 
-// The directed edges (a, b) of `tris` that no other triangle shares: the open boundary, wound as in the triangles.
+} // namespace
+
 std::vector<std::pair<uint32_t, uint32_t>> boundaryEdges(const std::vector<glm::uvec3>& tris) {
     std::vector<std::pair<uint64_t, uint32_t>> edges; // undirected key, directed edge index (3 * t + k)
     edges.reserve(tris.size() * 3);
@@ -49,6 +50,136 @@ std::vector<std::pair<uint32_t, uint32_t>> boundaryEdges(const std::vector<glm::
     return out;
 }
 
+namespace {
+
+// Edge Smooth: the staircase the mask's triangles leave along the patch's edge, smoothed (Taubin along the edge loops, so
+// they don't shrink). The edge vertices alone moving would fold the triangles beside them over (a tip of one triangle
+// flips; the shell's offset then runs along flipped normals and stands up as spikes and ridges along the rim), so no
+// vertex moves farther than a few edges or closes more than a quarter of a triangle's height in a step, the rows of
+// vertices inside the edge follow, and a vertex whose triangles still turn over goes back toward where it was.
+void smoothPatchEdge(std::vector<glm::vec3>& p, const std::vector<glm::uvec3>& tris,
+                     const std::vector<std::pair<uint32_t, uint32_t>>& boundary, int smooth) {
+    const uint32_t np = uint32_t(p.size());
+    const std::vector<glm::vec3> orig = p;
+    auto faceNormal = [&](const std::vector<glm::vec3>& q, const glm::uvec3& c) {
+        return glm::cross(q[c.y] - q[c.x], q[c.z] - q[c.x]); // twice the area, along the normal
+    };
+    std::vector<glm::vec3> faceN(tris.size());
+    std::vector<float> edgeSum(np, 0.0f);
+    std::vector<uint32_t> edgeCount(np, 0);
+    std::vector<std::vector<uint32_t>> ring(np);
+    std::vector<std::vector<uint32_t>> around(np); // the triangles at each vertex
+    for (size_t t = 0; t < tris.size(); ++t) {
+        const glm::uvec3 c = tris[t];
+        const glm::vec3 n = faceNormal(orig, c);
+        faceN[t] = glm::length(n) > 0.0f ? glm::normalize(n) : n;
+        for (int k = 0; k < 3; ++k) {
+            const uint32_t a = c[k], b = c[(k + 1) % 3];
+            around[a].push_back(uint32_t(t));
+            const float l = glm::distance(orig[a], orig[b]);
+            edgeSum[a] += l, edgeSum[b] += l;
+            ++edgeCount[a], ++edgeCount[b];
+            ring[a].push_back(b);
+            ring[b].push_back(a);
+        }
+    }
+    for (uint32_t v = 0; v < np; ++v) {
+        std::sort(ring[v].begin(), ring[v].end());
+        ring[v].erase(std::unique(ring[v].begin(), ring[v].end()), ring[v].end());
+    }
+
+    std::vector<std::array<uint32_t, 2>> nb(np, {kNone, kNone});
+    std::vector<uint8_t> count(np, 0);
+    for (const auto& [a, b] : boundary)
+        for (const auto& [v, w] : {std::pair{a, b}, std::pair{b, a}}) {
+            if (count[v] < 2) nb[v][count[v]] = w;
+            count[v] = uint8_t(std::min(3, count[v] + 1));
+        }
+    std::vector<uint32_t> chain; // vertices on one simple boundary loop (pinch points stay put)
+    for (uint32_t v = 0; v < np; ++v)
+        if (count[v] == 2) chain.push_back(v);
+    // How far a vertex may go: the staircase's steps are an edge or so; more would only collapse small islands.
+    const float reach = 1.0f + 0.1f * float(std::min(smooth, 50));
+    auto limit = [&](uint32_t v) { return reach * edgeSum[v] / float(std::max(1u, edgeCount[v])); };
+    // A vertex may close at most a quarter of its height over the edge opposite it in each of its triangles in one step
+    // (the other two corners move too), so no triangle can turn over: a one-triangle tip flattens, it doesn't flip.
+    auto safeScale = [&](uint32_t v, glm::vec3 step) {
+        float scale = 1.0f;
+        for (uint32_t t : around[v]) {
+            const glm::uvec3 c = tris[t];
+            const int k = c.x == v ? 0 : c.y == v ? 1 : 2;
+            const glm::vec3 a = p[c[(k + 1) % 3]], b = p[c[(k + 2) % 3]], ab = b - a;
+            const float len2 = glm::dot(ab, ab);
+            if (len2 <= 0.0f) continue;
+            const glm::vec3 up = (p[v] - a) - ab * (glm::dot(p[v] - a, ab) / len2); // from the edge to the vertex
+            const float h = glm::length(up);
+            const float toward = h > 0.0f ? -glm::dot(step, up) / h : 0.0f;
+            if (toward > 0.25f * h) scale = std::min(scale, 0.25f * h / toward);
+        }
+        return scale;
+    };
+    std::vector<glm::vec3> moved(chain.size());
+    std::vector<float> scale(chain.size(), 1.0f); // the shrinking step's, kept for the growing one that undoes its shrink
+    for (int it = 0; it < 4 * std::min(smooth, 50); ++it) // 4 passes a step: the steps span a few edges
+        for (float f : {0.5f, -0.53f}) {
+            for (size_t i = 0; i < chain.size(); ++i) {
+                const uint32_t v = chain[i];
+                const glm::vec3 mid = (p[nb[v][0]] + p[nb[v][1]]) * 0.5f;
+                glm::vec3 step = f * (mid - p[v]);
+                if (f > 0.0f) scale[i] = safeScale(v, step);
+                step *= scale[i];
+                const glm::vec3 d = p[v] + step - orig[v];
+                const float l = glm::length(d), m = limit(v);
+                moved[i] = orig[v] + (l > m ? d * (m / l) : d);
+            }
+            for (size_t i = 0; i < chain.size(); ++i) p[chain[i]] = moved[i];
+        }
+
+    // The rows of vertices inside the edge follow (the edge stays put): a few rounds of tangential smoothing, four rows deep.
+    std::vector<uint8_t> row(np, 0); // 0 = beyond the rows, 1..4 = how many steps from the edge, 255 = the edge
+    std::vector<uint32_t> front;
+    for (uint32_t v = 0; v < np; ++v)
+        if (count[v] > 0) row[v] = 255, front.push_back(v);
+    for (int r = 1; r <= 4; ++r) {
+        std::vector<uint32_t> next;
+        for (uint32_t v : front)
+            for (uint32_t w : ring[v])
+                if (row[w] == 0) row[w] = uint8_t(r), next.push_back(w);
+        front = std::move(next);
+    }
+    std::vector<uint32_t> inside;
+    for (uint32_t v = 0; v < np; ++v)
+        if (row[v] > 0 && row[v] < 255) inside.push_back(v);
+    std::vector<glm::vec3> follow(inside.size());
+    auto relaxRows = [&] {
+        for (uint32_t v : inside) p[v] = orig[v];
+        for (int it = 0; it < 8; ++it) {
+            for (size_t i = 0; i < inside.size(); ++i) {
+                const uint32_t v = inside[i];
+                glm::vec3 mean(0.0f);
+                for (uint32_t w : ring[v]) mean += p[w];
+                mean /= float(ring[v].size());
+                follow[i] = p[v] + (mean - p[v]) * 0.5f;
+            }
+            for (size_t i = 0; i < inside.size(); ++i) p[inside[i]] = follow[i];
+        }
+    };
+
+    relaxRows();
+    // Backstop: what still turned over (a triangle facing away from where it faced) sends its corners back half of the way.
+    for (int pass = 0; pass < 12; ++pass) {
+        bool any = false;
+        for (size_t t = 0; t < tris.size(); ++t) {
+            const glm::vec3 n = faceNormal(p, tris[t]);
+            const float l = glm::length(n);
+            if (l > 0.0f && glm::dot(n / l, faceN[t]) >= 0.5f) continue;
+            any = true;
+            for (int k = 0; k < 3; ++k) p[tris[t][k]] = glm::mix(orig[tris[t][k]], p[tris[t][k]], pass < 11 ? 0.5f : 0.0f);
+        }
+        if (!any) break;
+    }
+}
+
 int axisIndex(char c) { return c == 'x' ? 0 : c == 'y' ? 1 : c == 'z' ? 2 : -1; }
 const char* axisName(int axis) { return axis == 0 ? "X" : axis == 1 ? "Y" : "Z"; }
 
@@ -68,8 +199,12 @@ bool parseAxes(const std::string& text, std::vector<int>& axes) {
 
 Mesh extractShell(const Mesh& mesh, const ExtractOptions& o, std::string& error) {
     const size_t nv = mesh.vertexCount(), nt = mesh.triangleCount();
-    if (!mesh.zspheres.empty()) {
+    if (!mesh.forgespheres.empty()) {
         error = "Extract works on meshes; make the Forge Spheres a mesh first";
+        return {};
+    }
+    if (!mesh.tube.empty()) {
+        error = "Extract works on meshes; bake the Tube first";
         return {};
     }
     // The patch: the visible triangles whose corners are masked (on average), with their own vertices.
@@ -99,30 +234,9 @@ Mesh extractShell(const Mesh& mesh, const ExtractOptions& o, std::string& error)
     std::vector<glm::vec3> p(np);
     for (uint32_t i = 0; i < np; ++i) p[i] = mesh.positions[kept[i]];
 
-    // E Smt: Taubin smoothing along the patch's edge, which follows the triangles' staircase, so it doesn't shrink.
+    // Edge Smooth: Taubin smoothing along the patch's edge, which follows the triangles' staircase, so it doesn't shrink.
     const auto boundary = boundaryEdges(tris);
-    if (o.smooth > 0 && !boundary.empty()) {
-        std::vector<std::array<uint32_t, 2>> nb(np, {kNone, kNone});
-        std::vector<uint8_t> count(np, 0);
-        for (const auto& [a, b] : boundary)
-            for (const auto& [v, w] : {std::pair{a, b}, std::pair{b, a}}) {
-                if (count[v] < 2) nb[v][count[v]] = w;
-                count[v] = uint8_t(std::min(3, count[v] + 1));
-            }
-        std::vector<uint32_t> chain; // vertices on one simple boundary loop (pinch points stay put)
-        for (uint32_t v = 0; v < np; ++v)
-            if (count[v] == 2) chain.push_back(v);
-        std::vector<glm::vec3> moved(chain.size());
-        for (int it = 0; it < 4 * std::min(o.smooth, 50); ++it) // 4 passes a step: the steps span a few edges
-            for (float f : {0.5f, -0.53f}) {
-                for (size_t i = 0; i < chain.size(); ++i) {
-                    const uint32_t v = chain[i];
-                    const glm::vec3 mid = (p[nb[v][0]] + p[nb[v][1]]) * 0.5f;
-                    moved[i] = p[v] + f * (mid - p[v]);
-                }
-                for (size_t i = 0; i < chain.size(); ++i) p[chain[i]] = moved[i];
-            }
-    }
+    if (o.smooth > 0 && !boundary.empty()) smoothPatchEdge(p, tris, boundary, o.smooth);
 
     Mesh patch;
     patch.positions = p;
@@ -139,21 +253,33 @@ Mesh extractShell(const Mesh& mesh, const ExtractOptions& o, std::string& error)
 
     Mesh out;
     out.positions.reserve(size_t(np) * layers);
-    for (uint32_t i = 0; i < np; ++i) out.positions.push_back(p[i] + patch.normals[i] * outer);
+    // Along the patch's edge the offset runs along the source's normals: the patch's own are one-sided there, lean over
+    // the staircase, and the rim would follow them (the source's triangles all round the vertex, at the original place).
+    std::vector<glm::vec3> offsetDir = patch.normals;
+    for (const auto& [a, b] : boundary)
+        for (uint32_t v : {a, b}) {
+            glm::vec3 sum(0.0f);
+            for (uint32_t t : mesh.vertexTriangles(kept[v])) {
+                const glm::uvec3 c = mesh.triangles[t];
+                sum += glm::cross(mesh.positions[c.y] - mesh.positions[c.x], mesh.positions[c.z] - mesh.positions[c.x]);
+            }
+            if (glm::length(sum) > 0.0f) offsetDir[v] = glm::normalize(sum);
+        }
+    for (uint32_t i = 0; i < np; ++i) out.positions.push_back(p[i] + offsetDir[i] * outer);
     if (!single)
-        for (uint32_t i = 0; i < np; ++i) out.positions.push_back(p[i] + patch.normals[i] * inner);
+        for (uint32_t i = 0; i < np; ++i) out.positions.push_back(p[i] + offsetDir[i] * inner);
     if (mesh.hasColors()) {
         out.colors.reserve(out.positions.size());
         for (uint32_t l = 0; l < layers; ++l)
             for (uint32_t v : kept) out.colors.push_back(mesh.colors[v]);
     }
     out.triangles = tris;
-    out.polygroups.assign(tris.size(), 1u);
+    out.facegroups.assign(tris.size(), 1u);
     if (!single) {
         // The inner surface faces the other way; the rim joins the two along the patch's edge, one quad per edge.
         for (const glm::uvec3& c : tris) out.triangles.push_back(glm::uvec3(c.x + np, c.z + np, c.y + np));
-        out.polygroups.resize(out.triangles.size(), 2u);
-        // TCorne: where the edge turns sharply (over 50 degrees) the rim keeps triangles; TBorder: all along it.
+        out.facegroups.resize(out.triangles.size(), 2u);
+        // Corners: where the edge turns sharply (over 50 degrees) the rim keeps triangles; Border: all along it.
         std::vector<uint8_t> corner(o.triangleCorners && !o.triangleBorder ? np : 0, 0);
         if (!corner.empty()) {
             std::vector<uint32_t> next(np, kNone), prev(np, kNone);
@@ -175,8 +301,8 @@ Mesh extractShell(const Mesh& mesh, const ExtractOptions& o, std::string& error)
             const uint32_t first = uint32_t(out.triangles.size());
             out.triangles.push_back(glm::uvec3(v, u, u + np));
             out.triangles.push_back(glm::uvec3(v, u + np, v + np));
-            out.polygroups.push_back(3u);
-            out.polygroups.push_back(3u);
+            out.facegroups.push_back(3u);
+            out.facegroups.push_back(3u);
             if (!o.triangleBorder && (corner.empty() || (!corner[u] && !corner[v]))) out.pairQuad(first, first + 1);
         }
     }
@@ -351,7 +477,7 @@ Mesh mirrorAndWeld(const Mesh& mesh, int axis, bool keepPositive, std::string& e
     std::vector<uint32_t> mirrored(half.size(), kNone);
     auto addTriangle = [&](const glm::uvec3& v, uint32_t source, const std::array<glm::vec2, 3>& uv) {
         out.triangles.push_back(v);
-        if (mesh.hasPolygroups()) out.polygroups.push_back(mesh.polygroups[source]);
+        if (mesh.hasFaceGroups()) out.facegroups.push_back(mesh.facegroups[source]);
         if (mesh.hasHidden()) out.hidden.push_back(mesh.hidden[source]);
         if (uvs) out.uvs.insert(out.uvs.end(), uv.begin(), uv.end());
     };
@@ -384,7 +510,8 @@ Mesh mirrorFlip(const Mesh& mesh, int axis, float pivot) {
     for (auto& p : out.base) p[axis] = 2.0f * pivot - p[axis];
     for (auto& l : out.layers)
         for (auto& v : l.delta) v[axis] = -v[axis];
-    for (auto& z : out.zspheres) z.center[axis] = 2.0f * pivot - z.center[axis];
+    for (auto& z : out.forgespheres) z.center[axis] = 2.0f * pivot - z.center[axis];
+    for (auto& p : out.tube.points) p.position[axis] = 2.0f * pivot - p.position[axis];
     for (auto& t : out.triangles) std::swap(t.y, t.z);
     for (size_t t = 0; t * 3 + 2 < out.uvs.size(); ++t) std::swap(out.uvs[3 * t + 1], out.uvs[3 * t + 2]);
     out.rebuildTopology();
@@ -403,16 +530,16 @@ CommandResult acceptPreview(Document& doc) {
         doc.dropExtractPreview();
         return {false, "Nothing to accept: press Extract first"};
     }
-    const int i = doc.subtoolIndex(doc.extractPreview.id);
+    const int i = doc.partIndex(doc.extractPreview.id);
     UndoRecord r;
     r.label = "Extract";
-    r.subtool = std::make_shared<SubtoolStep>();
-    r.subtool->id = doc.extractPreview.id;
-    r.subtool->at = i;
+    r.part = std::make_shared<PartStep>();
+    r.part->id = doc.extractPreview.id;
+    r.part->at = i;
     doc.undo.push(std::move(r));
     doc.extractPreview = {};
     doc.modified = true;
-    return {true, "Extracted " + doc.subtools[size_t(i)].name + " (" + triangles(doc.subtoolMesh(i).triangleCount()) + ")"};
+    return {true, "Extracted " + doc.parts[size_t(i)].name + " (" + triangles(doc.partMesh(i).triangleCount()) + ")"};
 }
 
 CommandResult runExtract(Document& doc, const Args& a) {
@@ -420,8 +547,8 @@ CommandResult runExtract(Document& doc, const Args& a) {
     o.thickness = std::clamp(float(argNumber(a, "thickness", o.thickness)), -1.0f, 1.0f);
     o.smooth = std::clamp(int(std::lround(argNumber(a, "smooth", o.smooth))), 0, 50);
     o.doubleSided = argBool(a, "double", false);
-    o.triangleCorners = argBool(a, "tcorne", false);
-    o.triangleBorder = argBool(a, "tborder", false);
+    o.triangleCorners = argBool(a, "triangle_corners", false);
+    o.triangleBorder = argBool(a, "triangle_border", false);
     std::string error;
     Mesh shell = extractShell(doc.mesh, o, error);
     if (shell.triangleCount() == 0) {
@@ -431,14 +558,15 @@ CommandResult runExtract(Document& doc, const Args& a) {
     const size_t tris = shell.triangleCount();
     doc.dropExtractPreview(true);
     if (doc.extractPreview.id) { // Extract again (other settings): the preview is replaced
-        SubTool& s = doc.subtools[size_t(doc.subtoolIndex(doc.extractPreview.id))];
+        PartData& s = *doc.parts[size_t(doc.partIndex(doc.extractPreview.id))].data;
         s.mesh = std::move(shell);
         s.mesh.topologyDirty = true;
         s.bvh.build(s.mesh);
         s.bvhDirty = false;
     } else {
-        const int i = doc.addSubtool(std::move(shell), "Extract", false, doc.activeSubtool + 1);
-        doc.extractPreview = {doc.subtools[size_t(i)].id, doc.activeSubtoolInfo().id, doc.undo.revision()};
+        const int i = doc.addPart(std::move(shell), "Extract", false, doc.activePart + 1);
+        doc.parts[size_t(i)].transform = doc.activePartInfo().transform; // (made from the active mesh: where it is)
+        doc.extractPreview = {doc.parts[size_t(i)].id, doc.activePartInfo().id, doc.undo.revision()};
     }
     if (argBool(a, "accept", false)) return acceptPreview(doc);
     return {true, "Extract preview (" + triangles(tris) + "): Accept keeps it as a new Part"};
@@ -448,17 +576,17 @@ CommandResult runExtract(Document& doc, const Args& a) {
 
 void registerExtractMirrorCommands(CommandRegistry& reg) {
     reg.add({"extract",
-             "ZBrush Extract (Tool > SubTool): make a shell from the masked, visible part of the active Part and "
+             "(Tool > Part): make a shell from the masked, visible part of the active Part and "
              "show it as a preview below it; extract_accept (or accept=true) keeps it as a new Part in one undo "
              "step. Running it again replaces the preview.",
              {{"thickness", T::Number,
-               "Thick: shell thickness as a fraction of the Part's largest side (default 0.015; negative grows "
+               "Thickness: shell thickness as a fraction of the Part's largest side (default 0.015; negative grows "
                "inward; 0 = a single-sided surface).",
                false},
-              {"smooth", T::Number, "E Smt: smoothing passes along the extracted edge (0-50, default 5).", false},
-              {"double", T::Bool, "Double: grow the shell both inward and outward (default false).", false},
-              {"tcorne", T::Bool, "TCorne: triangles instead of quads in the rim's sharp corners (default false).", false},
-              {"tborder", T::Bool, "TBorder: the whole rim is triangles instead of quads (default false).", false},
+              {"smooth", T::Number, "Edge Smooth: smoothing passes along the extracted edge (0-50, default 5).", false},
+              {"double", T::Bool, "Both Sides: grow the shell both inward and outward (default false).", false},
+              {"triangle_corners", T::Bool, "Corners: triangles instead of quads in the rim's sharp corners (default false).", false},
+              {"triangle_border", T::Bool, "Border: the whole rim is triangles instead of quads (default false).", false},
               {"accept", T::Bool, "Accept at once instead of leaving a preview (default false).", false}},
              runExtract});
     reg.add({"extract_accept", "Keep the Extract preview as a new Part (undo removes it again).", {},
@@ -471,7 +599,7 @@ void registerExtractMirrorCommands(CommandRegistry& reg) {
              }});
 
     reg.add({"mirror_and_weld",
-             "ZBrush Mirror And Weld (Tool > Geometry > Modify Topology): keep the half of the active Part on the "
+             "(Tool > Geometry > Symmetry): keep the half of the active Part on the "
              "+ side of the plane through the origin, mirror it onto the other side and weld the seam into one "
              "watertight mesh. Face Groups, vertex paint, mask, UVs and sculpt layers are kept. One undo step.",
              {{"axis", T::String, "Axis whose plane to mirror across: x (default), y or z; several (xz) in turn.", false},
@@ -483,7 +611,8 @@ void registerExtractMirrorCommands(CommandRegistry& reg) {
                  const bool positive = side == "positive" || side == "+" || side == "pos";
                  if (!positive && side != "negative" && side != "-" && side != "neg")
                      return {false, "Bad side '" + side + "' (positive or negative)"};
-                 if (!doc.mesh.zspheres.empty()) return {false, "Mirror And Weld works on meshes; make the Forge Spheres a mesh first"};
+                 if (!doc.mesh.forgespheres.empty()) return {false, "Make Symmetric works on meshes; make the Forge Spheres a mesh first"};
+                 if (!doc.mesh.tube.empty()) return {false, "Make Symmetric works on meshes; bake the Tube first"};
                  if (doc.mesh.triangleCount() == 0) return {false, "The Part is empty"};
                  const size_t before = doc.mesh.triangleCount();
                  Mesh m = doc.mesh;
@@ -495,13 +624,13 @@ void registerExtractMirrorCommands(CommandRegistry& reg) {
                      names += axisName(axis);
                  }
                  const size_t after = m.triangleCount();
-                 doc.replaceMeshUndoable(std::move(m), "Mirror And Weld");
-                 return {true, "Mirror And Weld " + names + ": " + triangles(before) + " -> " + triangles(after)};
+                 doc.replaceMeshUndoable(std::move(m), "Make Symmetric");
+                 return {true, "Make Symmetric " + names + ": " + triangles(before) + " -> " + triangles(after)};
              }});
 
     reg.add({"mirror",
-             "ZBrush Mirror (Tool > Deformation): flip the active Part across a plane, by default the one through "
-             "the origin that symmetry and Mirror And Weld use. One undo step.",
+             "(Tool > Reshape): flip the active Part across a plane, by default the one through "
+             "the origin that symmetry and Make Symmetric use. One undo step.",
              {{"axis", T::String, "Axis to flip along: x (default), y or z; several (xz) in turn.", false},
               {"pivot", T::String, "origin (default) or center (flip in place about the Part's centre).", false}},
              [](Document& doc, const Args& a) -> CommandResult {

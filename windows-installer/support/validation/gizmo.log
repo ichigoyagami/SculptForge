@@ -1,0 +1,25 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+remember cx0 = 0
+remember cy0 = 0
+remember cz0 = 0
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/move-mode.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/moved-x.png
+remember px1 = 0.914356
+remember snapped = 0.8
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/pivot-moved.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/scale-mode.png
+remember sy0 = 1.4
+remember sx0 = 6
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/rotate-mode.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/rotate-hover.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/posing-mid-drag.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/posed.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/posed-redo.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/layer-moved.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/help-guide.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/numeric.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/all-parts.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/gizmo/shots/draw-mode.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/gizmo.sfui (534 frames)

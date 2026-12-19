@@ -1,0 +1,18 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/one-part.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/appended.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/alt-click.png
+remember far = 8.63614
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/shift-alt-frame.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/sculpted.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/hidden.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/solo.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/confirm-delete.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/split-groups.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/split-parts.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/active-overlays.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/lod-preview.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/parts/shots/many.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/parts.sfui (388 frames)

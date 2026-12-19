@@ -261,8 +261,8 @@ bool parseBakeMaps(const std::string& list, uint32_t& maps, std::string& error) 
         if (s == "convexity") s = "curvature";
         if (s == "thick" || s == "translucency") s = "thickness";
         if (s == "pos") s = "position";
-        if (s == "material_id" || s == "polygroups" || s == "polygroup") s = "id";
-        if (s == "colour" || s == "polypaint" || s == "albedo" || s == "texture") s = "color";
+        if (s == "material_id" || s == "facegroups" || s == "facegroup") s = "id";
+        if (s == "colour" || s == "vertexpaint" || s == "albedo" || s == "texture") s = "color";
         bool found = false;
         for (int i = 0; i < kBakeMapCount; ++i)
             if (s == bakeMapId(BakeMap(i))) {
@@ -297,7 +297,7 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
         return false;
     }
     if (low.uvs.size() != nt * 3) {
-        error = "The low-poly Part has no UVs: import it with UVs or run Auto UV (Tool > Texture Map)";
+        error = "The low-poly Part has no UVs: import it with UVs or run Auto UV (Tool > Texture Image)";
         return false;
     }
     if (low.normals.size() != low.vertexCount()) {
@@ -418,6 +418,7 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
     const float front = std::max(st.front, 0.0f) * diag, rear = std::max(st.rear, 0.0f) * diag;
     out.front = front;
     out.rear = rear;
+    out.autoDistance = st.autoDistance;
     if (front + rear <= 0.0f) {
         error = "Front and rear distances are both zero";
         return false;
@@ -428,10 +429,10 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
     out.positionMin = all.min;
     out.positionMax = all.max;
     const glm::vec3 posScale = 1.0f / glm::max(all.max - all.min, glm::vec3(1e-12f));
-    // ID colours: by polygroup (when any source has them and IdSource::Polygroups) or by source mesh.
+    // ID colours: by face group (when any source has them and IdSource::Face groups) or by source mesh.
     bool anyGroups = false;
-    for (const Mesh* m : src.meshes) anyGroups = anyGroups || m->hasPolygroups();
-    const bool idByGroup = st.idSource == BakeSettings::IdSource::Polygroups && anyGroups;
+    for (const Mesh* m : src.meshes) anyGroups = anyGroups || m->hasFaceGroups();
+    const bool idByGroup = st.idSource == BakeSettings::IdSource::FaceGroups && anyGroups;
 
     // --- Output planes ---
     const int W = st.size, H = st.size, S = st.samples;
@@ -487,6 +488,9 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
     std::atomic<size_t> next{0}, done{0}, island{0}, missed{0};
     std::atomic<bool> cancel{false};
     std::mutex rangeMutex;
+    struct MissSample { glm::vec3 p, n; };
+    constexpr size_t kMissKeep = 2048; // per worker: a random sample of the missed texels
+    std::vector<MissSample> missSamples;
     float dMin = std::numeric_limits<float>::max(), dMax = std::numeric_limits<float>::lowest();
     const int aoPerSample = std::max(1, (st.aoRays + S * S - 1) / (S * S));
     const int thickPerSample = std::max(1, (st.thicknessRays + S * S - 1) / (S * S));
@@ -494,12 +498,14 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
     runWorkers(threads, [&](int worker) {
         struct Acc {
             glm::vec3 ts{0}, os{0}, color{0}, lowN{0}, pos{0}, id{0};
+            glm::vec3 lastP{0}, lastN{0, 1, 0}; // the last low-poly sample (where a missed texel looks again)
             float disp = 0, ao = 0, cav = 0, curv = 0, thick = 0;
             uint16_t hits = 0, samples = 0;
         };
         std::vector<Acc> acc(size_t(kTile) * kTile);
         float localMin = std::numeric_limits<float>::max(), localMax = std::numeric_limits<float>::lowest();
         size_t localIsland = 0, localMissed = 0;
+        std::vector<MissSample> localMiss;
         for (;;) {
             if (cancel.load(std::memory_order_relaxed)) break;
             const size_t wi = next.fetch_add(1);
@@ -536,6 +542,8 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
                         glm::vec3 p, n;
                         lowPoint(t, b, p, n);
                         a.lowN += n;
+                        a.lastP = p;
+                        a.lastN = n;
                         RayHitInfo h;
                         if (!bvh.nearest(p + n * front, -n, 0.0f, front + rear, front, h)) continue;
                         a.hits = uint16_t(std::min(a.hits + 1, 65535));
@@ -634,7 +642,7 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
                         if (wantPos) a.pos += (hp - all.min) * posScale;
                         if (wantId) {
                             const Mesh& m = *src.meshes[src.triMesh[h.tri]];
-                            const uint32_t key = idByGroup ? m.polygroupAt(src.triLocal[h.tri]) * 2654435761u + src.triMesh[h.tri]
+                            const uint32_t key = idByGroup ? m.facegroupAt(src.triLocal[h.tri]) * 2654435761u + src.triMesh[h.tri]
                                                            : src.triMesh[h.tri] * 2246822519u + 7u;
                             a.id += idMapColor(key);
                         }
@@ -651,6 +659,10 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
                     ++localIsland;
                     if (!a.hits) {
                         ++localMissed;
+                        // Reservoir sample of the misses (slot chosen by a hash of the texel).
+                        if (localMiss.size() < kMissKeep) localMiss.push_back({a.lastP, a.lastN});
+                        else if (const size_t k = hash32(uint32_t(i) * 2654435761u + uint32_t(localMissed)) % localMissed; k < kMissKeep)
+                            localMiss[k] = {a.lastP, a.lastN};
                         if (wantNormal) out.normal[i * 3] = out.normal[i * 3 + 1] = 128, out.normal[i * 3 + 2] = 255;
                         if (wantObject) { // the low-poly's own normal
                             const glm::vec3 on = safeNormalize(a.lowN, glm::vec3(0, 1, 0));
@@ -689,6 +701,7 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
         island += localIsland;
         missed += localMissed;
         std::lock_guard lock(rangeMutex);
+        missSamples.insert(missSamples.end(), localMiss.begin(), localMiss.end());
         dMin = std::min(dMin, localMin);
         dMax = std::max(dMax, localMax);
     });
@@ -701,6 +714,45 @@ bool bakeMaps(const Mesh& low, const std::vector<const Mesh*>& sources, const Ba
     }
     out.islandTexels = island;
     out.missedTexels = missed;
+    if (out.missRatio() >= BakeResult::kMissWarn && !missSamples.empty()) {
+        // Where would a longer range have found the high-poly for the missed texels? Long rays both ways from a
+        // sample of them (up to a fifth of the model's size; a bake that far reaches other parts of the model).
+        const float reach = diag * 0.2f;
+        std::vector<float> needOut, needIn; // how far outside / inside the low-poly the hit lies
+        std::vector<char> found(missSamples.size(), 0);
+        std::vector<float> dist(missSamples.size(), 0.0f);
+        std::atomic<size_t> idx{0};
+        runWorkers(threads, [&](int) {
+            for (;;) {
+                const size_t i = idx.fetch_add(1);
+                if (i >= missSamples.size()) break;
+                RayHitInfo h;
+                if (!bvh.nearest(missSamples[i].p + missSamples[i].n * reach, -missSamples[i].n, 0.0f, 2.0f * reach, reach, h)) continue;
+                found[i] = 1;
+                dist[i] = reach - h.t; // > 0: outside the low-poly
+            }
+        });
+        size_t resolved = 0;
+        for (size_t i = 0; i < found.size(); ++i) {
+            if (!found[i]) continue;
+            ++resolved;
+            (dist[i] >= 0 ? needOut : needIn).push_back(std::abs(dist[i]));
+        }
+        // Only a distance problem when most of the misses have a surface in reach.
+        if (resolved * 2 >= missSamples.size()) {
+            auto cover = [&](std::vector<float>& v, float used) { // the 99.5th percentile + 20%, never below the range used
+                if (v.empty()) return used;
+                std::sort(v.begin(), v.end());
+                const float q = v[std::min(v.size() - 1, size_t(float(v.size()) * 0.995f))];
+                return std::min(reach, std::max(used, q * 1.2f));
+            };
+            const float f = cover(needOut, front), r = cover(needIn, rear);
+            if (f > front * 1.01f || r > rear * 1.01f) {
+                out.suggestFront = f;
+                out.suggestRear = r;
+            }
+        }
+    }
     if (wantDisp && dMin <= dMax) {
         out.displacementMin = dMin;
         out.displacementMax = dMax;
@@ -890,7 +942,7 @@ bool bakeLevelSources(const Mesh& part, const std::string& source, Mesh& low, Me
     low.texture.reset();
     high.texture = part.texture; // (colour comes from the Part's own texture)
     if (low.uvs.size() != low.triangleCount() * 3) {
-        error = "The Part's lowest level has no UVs: run Auto UV on it first (Tool > Texture Map)";
+        error = "The Part's lowest level has no UVs: run Auto UV on it first (Tool > Texture Image)";
         return false;
     }
     if (low.normals.size() != low.vertexCount()) low.recomputeAllNormals();
@@ -1002,28 +1054,34 @@ std::string bakeSummary(const BakeResult& r) {
     if (r.has(BakeMap::Displacement))
         s << "; displacement " << r.displacementMin << " to " << r.displacementMax << ", PNG mid-grey = 0, white = +"
           << r.displacementScale << ", black = -" << r.displacementScale;
-    if (r.missRatio() >= 0.0005f) {
+    if (r.missRatio() >= BakeResult::kMissWarn) {
         s.precision(1);
-        s << "; " << 100.0f * r.missRatio() << "% of texels found no surface (raise Front / Rear)";
+        s << "; WARNING " << 100.0f * r.missRatio() << "% of texels found no surface (the search distance is too short)";
+        if (r.hasSuggestion() && r.diagonal > 0.0f) {
+            s.precision(3);
+            s << ": bake again with front=" << r.suggestFront / r.diagonal << " rear=" << r.suggestRear / r.diagonal;
+        } else {
+            s << " (raise Front / Rear)";
+        }
     }
     return s.str();
 }
 
-bool bakeSourceSubtools(const Document& doc, const std::string& source, std::vector<int>& indices, std::string& error) {
+bool bakeSourceParts(const Document& doc, const std::string& source, std::vector<int>& indices, std::string& error) {
     indices.clear();
     if (source.empty() || source == "all" || source == "visible") {
-        for (int i = 0; i < doc.subtoolCount(); ++i)
-            if (i != doc.activeSubtool && doc.subtools[size_t(i)].visible && doc.subtoolMesh(i).triangleCount())
+        for (int i = 0; i < doc.partCount(); ++i)
+            if (i != doc.activePart && doc.parts[size_t(i)].visible && doc.partMesh(i).triangleCount())
                 indices.push_back(i);
         if (indices.empty()) error = "No other visible Part to bake from: show the high-poly Part(s), or append one";
         return !indices.empty();
     }
-    const int i = doc.findSubtool(source);
+    const int i = doc.findPart(source);
     if (i < 0) {
         error = "No Part called '" + source + "'";
         return false;
     }
-    if (i == doc.activeSubtool) {
+    if (i == doc.activePart) {
         error = "'" + source + "' is the active Part (the low-poly the maps go onto): pick another source";
         return false;
     }
@@ -1062,7 +1120,7 @@ void registerBakeCommands(CommandRegistry& reg) {
     reg.add({"bake",
              "Bake maps from a high-poly source onto the active Part's UVs (the low-poly): tangent-space normal "
              "(MikkTSpace), object-space (world) normal, displacement (16-bit PNG + 32-bit EXR), ambient occlusion, cavity, "
-             "colour, curvature, thickness, position (16-bit) and ID (polygroups or Parts). Rays go along the low-poly's "
+             "colour, curvature, thickness, position (16-bit) and ID (face groups or Parts). Rays go along the low-poly's "
              "smooth normals from 'front' in front of it to 'rear' behind it. The source can be other Parts, or the "
              "active Part's own top subdivision level (baked onto its lowest level) or micro level (onto its base). "
              "UVs outside 0..1 bake as UDIM tiles. Writes <name>_<map>.png (<name>_<map>.1001.png per UDIM tile) into "
@@ -1086,7 +1144,7 @@ void registerBakeCommands(CommandRegistry& reg) {
               {"thickness_rays", T::Number, "Thickness rays per texel. Default 24.", false},
               {"thickness_distance", T::Number, "Rays longer than this (a fraction of the size) count as thick. Default 0.1.", false},
               {"curvature_radius", T::Number, "A bend of this radius (a fraction of the size) is fully bright or dark. Default 0.02.", false},
-              {"id", T::String, "What the ID map colours: polygroups (default) or parts.", false},
+              {"id", T::String, "What the ID map colours: facegroups (default) or parts.", false},
               {"udim", T::Bool, "Bake UVs outside 0..1 as UDIM tiles (default true; false bakes the 0..1 square only).", false}},
              [](Document& doc, const Args& a) -> CommandResult {
                  BakeSettings st;
@@ -1133,9 +1191,9 @@ void registerBakeCommands(CommandRegistry& reg) {
                  st.thicknessRays = int(argNumber(a, "thickness_rays", st.thicknessRays));
                  st.thicknessDistance = float(argNumber(a, "thickness_distance", st.thicknessDistance));
                  st.curvatureRadius = float(argNumber(a, "curvature_radius", st.curvatureRadius));
-                 const std::string id = argString(a, "id", "polygroups");
-                 if (id != "polygroups" && id != "parts") return {false, "id must be polygroups or parts"};
-                 st.idSource = id == "parts" ? BakeSettings::IdSource::Parts : BakeSettings::IdSource::Polygroups;
+                 const std::string id = argString(a, "id", "facegroups");
+                 if (id != "facegroups" && id != "parts") return {false, "id must be facegroups or parts"};
+                 st.idSource = id == "parts" ? BakeSettings::IdSource::Parts : BakeSettings::IdSource::FaceGroups;
 
                  // The meshes: other Parts onto the active one, or the active Part's own levels.
                  const std::string sourceArg = argString(a, "source", "all");
@@ -1148,8 +1206,8 @@ void registerBakeCommands(CommandRegistry& reg) {
                      sources.push_back(&levelHigh);
                  } else {
                      std::vector<int> idx;
-                     if (!bakeSourceSubtools(doc, sourceArg, idx, err)) return {false, err};
-                     for (int i : idx) sources.push_back(&doc.subtoolMesh(i));
+                     if (!bakeSourceParts(doc, sourceArg, idx, err)) return {false, err};
+                     for (int i : idx) sources.push_back(&doc.partMesh(i));
                  }
                  std::vector<BakeResult> results;
                  if (argBool(a, "udim", true)) {
@@ -1159,7 +1217,7 @@ void registerBakeCommands(CommandRegistry& reg) {
                      if (!bakeMaps(*low, sources, st, results.back(), err)) return {false, err};
                  }
                  auto result = std::make_shared<BakeResult>(results.front());
-                 std::string name = argString(a, "name", doc.activeSubtoolInfo().name);
+                 std::string name = argString(a, "name", doc.activePartInfo().name);
                  for (char& c : name)
                      if (c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|')
                          c = '_';

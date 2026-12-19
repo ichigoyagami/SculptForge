@@ -1,0 +1,15 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/split_view/shots/split_beside.png
+remember ru = 0.585
+remember rv = 0.496875
+remember lu = 0.239063
+remember lv = 0.496875
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/split_view/shots/split_after_stroke.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/split_view/shots/split_below.png
+remember bu = 0.412187
+remember bv = 0.698958
+remember tu = 0.412187
+remember tv = 0.294792
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/split_view.sfui (214 frames)

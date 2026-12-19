@@ -1,0 +1,9 @@
+{
+  "cli_exit": 0,
+  "project_roundtrip_mesh_identical": true,
+  "remeshed_faces": 7470,
+  "remeshed_face_sizes": [
+    4
+  ],
+  "glb_valid_magic": true
+}

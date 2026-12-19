@@ -37,6 +37,7 @@ try {
     }
     $results.Add([pscustomobject]@{test='installed-file-checksums';passed=$true;exitCode=0})
     Write-Host 'Installed file checksums: PASS'
+    Run-Check 'python-selftest' $app @('--python-selftest')
     Run-Check 'cli-help' $cli @('--help')
     @'
 new_sphere subdivisions=3
@@ -53,7 +54,7 @@ save_obj path=reopened.obj
     }
     if ((Get-FileHash (Join-Path $testRoot 'baseline.obj')).Hash -ne (Get-FileHash (Join-Path $testRoot 'reopened.obj')).Hash) { throw 'The project round trip changed the exported mesh.' }
     if (-not $SkipUI) {
-        foreach ($name in @('sculpt_basics','navigation','subtools','viewport_reference','sculpt_refinement','smooth_behavior','stroke_history','cut_topology_mask','surface_cursor','extract_mirror','timeline','studio_tools','studio_pose','replay_modifiers','profile_brushes','gizmo_deformers','gizmo','radial_symmetry','looks')) {
+        foreach ($name in @('sculpt_basics','navigation','parts','extract_mirror','timeline','gizmo','brush_settings','cut_tool','rz_merge','rz_brush_picker','rz_reference','rz_legacy','reference_images','modifier_brush','part_boolean','smooth_peaks','mask_circle','cut_circle','origin_frame','view_shadows','python_console','python_ui')) {
             $script = Join-Path $PSScriptRoot "tests\ui\$name.sfui"
             Run-Check ('ui-' + $name) $app @('--ui-test', ('"' + $script + '"'), '--ui-out', ('"' + (Join-Path $testRoot $name) + '"'))
         }

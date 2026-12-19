@@ -1,0 +1,5 @@
+run open_project path=$SCRIPT_DIR/../data/rz_legacy_settings.sfproj
+expect_value rz_brush == 1
+expect_value z_intensity == 32
+run save_project path=sf_ui_rz_legacy_roundtrip.sfproj
+shot migrated-custom-settings

@@ -1,0 +1,17 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+remember chrome_before = 605525
+remember canvas_before = 1036
+remember title_before = 32
+remember right_before = 1
+remember left_before = -1
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/clean_view/shots/01-before.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/clean_view/shots/02-clean.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/clean_view/shots/03-after.png
+remember chrome_tab = 50790.4
+remember classic_before = 674711
+remember classic_canvas = 1044
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/clean_view/shots/04-clean-classic.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/clean_view/shots/05-after-classic.png
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/clean_view.sfui (271 frames)

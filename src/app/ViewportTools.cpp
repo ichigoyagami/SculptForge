@@ -1,46 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/App.h"
+#include "app/AxisGizmo.h"
+#include "app/Ui.h"
+#include "app/NativeDialog.h"
+#include "render/GL.h"
 #include <imgui_internal.h>
 #include <glm/gtc/quaternion.hpp>
 #include <algorithm>
 #include <cmath>
 
 namespace sf {
-
-void App::drawHistoryBar() {
-    const CanvasRect c = canvasRect();
-    if (!layout_.shelvesVisible || c.w < 240*uiScale_) return;
-    const float s=uiScale_;
-    ImGui::SetNextWindowPos(ImVec2(c.x+8*s,c.y+timelineTopInset_+8*s));
-    ImGui::SetNextWindowSize(ImVec2(c.w-(showViewCube_?216:16)*s,0));
-    ImGui::SetNextWindowBgAlpha(0.87f);
-    const auto flags=ImGuiWindowFlags_NoDecoration|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|
-                     ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoNav|ImGuiWindowFlags_NoFocusOnAppearing;
-    if(ImGui::Begin("SubTool History",nullptr,flags)) {
-        ImGui::PushFont(fontSmall_);
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(4*s,3*s));
-        const std::string name=doc_.activeSubtoolInfo().name.substr(0,20);
-        ImGui::Text("%s",name.c_str());ImGui::SameLine();
-        ImGui::BeginDisabled(doc_.sculptor.strokeActive() || !doc_.undo.canUndo());
-        if(ImGui::Button("Undo")) runCommand("undo");
-        ImGui::EndDisabled();ImGui::SameLine();
-        ImGui::BeginDisabled(doc_.sculptor.strokeActive() || !doc_.undo.canRedo());
-        if(ImGui::Button("Redo")) runCommand("redo");
-        ImGui::EndDisabled();ImGui::SameLine();
-        ImGui::SetNextItemWidth(-1);
-        const int total=int(doc_.undo.historyCount());int position=int(doc_.undo.undoCount());
-        const std::string format="History %d / "+std::to_string(total);
-        ImGui::BeginDisabled(doc_.sculptor.strokeActive() || total==0);
-        if(ImGui::SliderInt("##history_position",&position,0,total,format.c_str())) seekHistory(size_t(position));
-        ImGui::EndDisabled();
-        if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            ImGui::SetTooltip("%s\nEach SubTool has its own history. Drag to undo or redo.\nUse Sculpt Timeline for branches and optional Save History beside the project.",
-                              doc_.undo.historyLabel(doc_.undo.undoCount()).c_str());
-        }
-        ImGui::PopStyleVar();ImGui::PopFont();
-    }
-    ImGui::End();
-}
 
 void App::registerViewportActions() {
     commands_.add({"reference_load", "Load an image into the Spotlight reference overlay.",
@@ -72,14 +41,14 @@ void App::registerViewportActions() {
                        doc_.modified = true; syncReferenceView();
                        return CommandResult{true, "Reference settings updated"};
                    }});
-    actions_.add({"reference.panel", "Spotlight reference...", nullptr,
+    actions_.add({"rz.reference.panel", "Reference image...", nullptr,
                   "Reference image placement, image opacity and mesh opacity.", "Render", "", "",
                   [this] { showSpotlight_ = !showSpotlight_; }, [this] { return showSpotlight_; }, nullptr});
-    actions_.add({"reference.add", "Add reference image...", nullptr,
+    actions_.add({"rz.reference.add", "Add reference image...", nullptr,
                   "Place a PNG or JPEG reference on the canvas without generating a mesh.", "File", "", "",
                   [this] { chooseSpotlightImage(); }, nullptr, nullptr});
-    actions_.add({"reference.visible", "Show reference image", nullptr,
-                  "Show or hide the Spotlight reference without removing it.", "Render", "Shift+Z", "",
+    actions_.add({"rz.reference.visible", "Show reference image", nullptr,
+                  "Show or hide the Spotlight reference without removing it.", "Render", "", "",
                   [this] { spotlight_.visible = !spotlight_.visible; doc_.modified = true; },
                   [this] { return spotlight_.visible && !spotlight_.image.empty(); }, nullptr});
 }
@@ -87,8 +56,12 @@ void App::registerViewportActions() {
 void App::chooseSpotlightImage() {
     showSpotlight_ = true;
     static const SDL_DialogFileFilter filters[] = {{"Reference images", "png;jpg;jpeg;bmp;tga;psd;gif"}, {"All files", "*"}};
-    SDL_ShowOpenFileDialog([](void* user, const char* const* files, int) {
-        if (files && files[0]) static_cast<App*>(user)->queueFile(FileAction::SpotlightImage, files[0]);
+    sf::dialogs::openFile([](void* user, const char* const* files, int) {
+        wakeMainLoop();
+        if (!files || !files[0]) return;
+        auto* app = static_cast<App*>(user);
+        std::lock_guard lock(app->alphaMutex_);
+        app->rzReferencePending_ = files[0];
     }, this, window_, filters, 2, nullptr, false);
 }
 
@@ -138,35 +111,37 @@ void App::drawSpotlight() {
     ImGui::SetNextWindowSize(ImVec2(320 * uiScale_, 0), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSizeConstraints(ImVec2(260 * uiScale_, 180 * uiScale_),
                                        ImVec2(460 * uiScale_, std::max(260.0f * uiScale_, c.h)));
-    if (ImGui::Begin("Spotlight Reference", &showSpotlight_, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
+    if (ImGui::Begin("Reference Image", &showSpotlight_, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse)) {
         if (ImGui::Button("Add / Replace image...", ImVec2(-1, 0))) chooseSpotlightImage();
-        ImGui::TextWrapped("Or drop an image onto the canvas. Images are saved inside your project.");
+        ImGui::TextWrapped("Reference images are saved inside your project. Projection uses the separate Spotlight / Stencil tool.");
         bool changed = false;
+        ImGui::PushItemWidth(-1.0f);
         ImGui::SeparatorText("Reference image");
         ImGui::BeginDisabled(spotlight_.image.empty());
         changed |= ImGui::Checkbox("Show reference", &spotlight_.visible);
-        ImGui::Checkbox("Edit placement", &editSpotlight_);
+        if (ImGui::Checkbox("Edit placement", &editSpotlight_) && editSpotlight_) stencil_.adjust = false;
         if (editSpotlight_ && spotlight_.visible)
             ImGui::TextWrapped("Drag the canvas to move the image. Wheel: scale. Shift+drag: rotate. Turn Edit placement off to sculpt.");
         else ImGui::TextWrapped("Placement locked. You can sculpt and orbit through the reference.");
-        changed |= ImGui::SliderFloat("Image opacity", &spotlight_.opacity, 0.0f, 1.0f, "%.2f");
+        changed |= ui::SliderInside("##reference_Image_opacity", &spotlight_.opacity, 0.0f, 1.0f, "Image opacity %.2f");
         changed |= ImGui::Checkbox("In front of mesh", &spotlight_.inFront);
-        changed |= ImGui::SliderFloat("Image scale", &spotlight_.scale, 0.05f, 4.0f, "%.2fx");
-        changed |= ImGui::SliderFloat("Image rotation", &spotlight_.rotation, -180.0f, 180.0f, "%.1f deg");
+        changed |= ui::SliderInside("##reference_Image_scale", &spotlight_.scale, 0.05f, 4.0f, "Image scale %.2fx");
+        changed |= ui::SliderInside("##reference_Image_rotation", &spotlight_.rotation, -180.0f, 180.0f, "Image rotation %.1f deg");
         changed |= ImGui::SliderFloat("Horizontal position", &spotlight_.offset.x, -1.5f, 1.5f, "%.2f");
         changed |= ImGui::SliderFloat("Vertical position", &spotlight_.offset.y, -1.5f, 1.5f, "%.2f");
         changed |= ImGui::Checkbox("Flip image horizontally", &spotlight_.flipX);
         if (ImGui::Button("Reset image placement")) { spotlight_.resetPlacement(); changed = true; }
         if (ImGui::Button("Remove reference")) {
-            spotlight_ = ReferenceImage{}; editSpotlight_ = false; uploadSpotlight(); changed = true;
+            spotlight_ = RzReferenceImage{}; editSpotlight_ = false; uploadSpotlight(); changed = true;
         }
         ImGui::EndDisabled();
         ImGui::SeparatorText("Mesh");
-        changed |= ImGui::SliderFloat("Mesh opacity", &renderSettings_.meshOpacity, 0.0f, 1.0f, "%.2f");
+        changed |= ui::SliderInside("##reference_Mesh_opacity", &renderSettings_.meshOpacity, 0.0f, 1.0f, "Mesh opacity %.2f");
         if (ImGui::Button("Restore solid mesh")) { renderSettings_.meshOpacity = 1.0f; changed = true; }
         ImGui::TextWrapped("Place the image behind the mesh and lower Mesh opacity to compare the silhouette. In front mode overlays the image using Image opacity.");
         if (changed) doc_.modified = true;
         syncReferenceView();
+        ImGui::PopItemWidth();
     }
     ImGui::End();
 }
@@ -208,7 +183,11 @@ void App::drawViewCube() {
     const CanvasRect c = canvasRect();
     if (c.w < 180 * uiScale_ || c.h < 220 * uiScale_) return;
     const float s = uiScale_, width = 184 * s;
-    ImGui::SetNextWindowPos(ImVec2(c.x + c.w - width - 10 * s, c.y + timelineTopInset_ + 10 * s));
+    float top = c.y + timelineTopInset_ + 10 * s;
+    if (uiPrefs_.splitView) top += 28 * s; // leave the pane camera selector clear
+    if (uiPrefs_.showAxes && uiPrefs_.cornerPosition == 1)
+        top = axisGizmoCentre().y + kAxisGizmoDisc * axisGizmoUnit() + 22 * s;
+    ImGui::SetNextWindowPos(ImVec2(c.x + c.w - width - 10 * s, top));
     ImGui::SetNextWindowSize(ImVec2(width, 0));
     ImGui::SetNextWindowBgAlpha(0.87f);
     const auto flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
@@ -218,6 +197,9 @@ void App::drawViewCube() {
         ImGui::PushFont(fontSmall_);
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4 * s, 3 * s));
         ImGui::Text("View: %s", camera_.nearestAxisView());
+        const float roll = camera_.axisViewRollDegrees();
+        const char* state = std::abs(roll) >= 135.0f ? "Upside down" : std::abs(roll) > 1.0f ? "Tilted" : "Upright";
+        ImGui::Text("%s | roll %.0f deg", state, double(roll));
         const ImVec2 start = ImGui::GetCursorScreenPos();
         const float w = ImGui::GetContentRegionAvail().x, h = 100 * s;
         const ImVec2 centre(start.x + w / 2, start.y + h / 2);
@@ -252,8 +234,14 @@ void App::drawViewCube() {
             const glm::vec3 n = inverse * f.n;
             if (normal.z > 0.38f) {
                 const ImVec2 text = ImGui::CalcTextSize(f.label);
-                dl->AddText(ImVec2(centre.x + n.x * 28*s - text.x/2, centre.y - n.y * 28*s - text.y/2),
-                            IM_COL32(255,255,255,255), f.label);
+                const ImVec2 tc(centre.x + n.x * 28*s, centre.y - n.y * 28*s);
+                const int first = dl->VtxBuffer.Size;
+                dl->AddText(ImVec2(tc.x - text.x/2, tc.y - text.y/2), IM_COL32(255,255,255,255), f.label);
+                const glm::vec3 u = inverse * f.u, v = inverse * f.v;
+                for (int i = first; i < dl->VtxBuffer.Size; ++i) {
+                    const ImVec2 d(dl->VtxBuffer[i].pos.x - tc.x, dl->VtxBuffer[i].pos.y - tc.y);
+                    dl->VtxBuffer[i].pos = ImVec2(tc.x + u.x*d.x - v.x*d.y, tc.y - u.y*d.x + v.y*d.y);
+                }
             }
             if (over && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) camera_.setAxisView(f.view);
         }
@@ -265,6 +253,8 @@ void App::drawViewCube() {
             if (i % 3) ImGui::SameLine();
             if (ImGui::Button(labels[i], ImVec2(buttonW, 0))) camera_.setAxisView(views[i]);
         }
+        if (ImGui::Button("Upright##viewcube", ImVec2(w, 0))) camera_.levelView();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Remove roll without changing the direction you are looking");
         if (ImGui::Button("Reference...", ImVec2(w, 0))) showSpotlight_ = !showSpotlight_;
         ImGui::PopStyleVar();
         ImGui::PopFont();

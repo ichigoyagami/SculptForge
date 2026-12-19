@@ -1,17 +1,85 @@
-SculptForge 0.10.8 - validation report, 2 November 2026
+SculptForge 0.14.4 RZ1 - release validation, 2026-11-28
 
-SOURCE AND BUILDS
-The supplied upstream 0.10.7 source was merged with the prior custom 0.10.5 work against common upstream 0.10.1. Windows GUI and CLI were cross-compiled for x64 with LLVM MinGW 20261006 UCRT, Release, static C++ runtimes and WebRTC enabled. Imported DLLs are Windows/UCRT components. Installer payload and PE sections are checked separately during packaging.
+Builds
+- Windows x64: llvm-mingw 20261006 UCRT, Clang 23.1.3, Release.
+  GUI and CLI cross-compiled successfully. PE64 AMD64 format verified.
+  Application and scripting-host imports were checked. CPython 3.13.9 and its
+  required DLLs are bundled; the application C++ runtimes are linked statically.
+  WebRTC enabled. The upstream Windows WebAssembly runtime requires MSVC
+  and is unavailable in this MinGW package. MSVC support remains in source.
+- Python scripting is enabled; the native Python self-test passed.
+- Functional tests ran on the corresponding native Linux Release build,
+  GCC 14.2, SDL offscreen and software Mesa OpenGL 4.5.
 
-CORE
-828 selected native core cases, 247,473 checks. Functional checks passed. One 4K texture-transfer timing assertion exceeded its 20-second threshold during concurrent builds/UI tests; the unchanged test passed alone with 5 checks. The Linux SDL X11/Wayland-driver availability probe was excluded because this host uses an intentionally offscreen validation build. The delivery target is Windows. No test threshold was relaxed.
+Results
+- 2089 core test cases passed across the full run and focused retest;
+  zero unresolved failed cases.
+- 73 selected real-application UI scenarios passed.
+- Project save/reopen preserved the exported mesh exactly.
+- DynaMesh OBJ: 7470 faces, all quads. GLB export passed.
+- Legacy custom brush settings migrated and survived project save/reopen.
+- Keyboard documentation matches the application action registry.
+- Native dialog routing, icon registry, release install asset names,
+  reviewed feature-name checks and workflow structure checks passed.
+- UI screenshots reviewed for the RZ menu, rolled view cube, reference
+  controls and native modifiers opened from the Gizmo gear.
 
-GUI AND INTEGRATION
-120 enabled groups verified across the broad run and targeted reruns. Coverage includes brushes/smoothing, focal settings, radial/local symmetry and masking, reference images/opacity, recorded modifier replay, per-SubTool history/timeline, Knife/Clip/Slice, Delete Hidden, studio tools, Gizmo and new deformers, UV/PBR tools, packs, layouts, add-on exchange and guide checks. The upstream predictive stroke-resize test remains disabled; it is not counted as passed.
+Core retest
+The source ZIP extraction lost executable file permissions. The render-bridge
+stand-in helper could not start in the first full run. Restoring the archive
+permissions fixed it, and the focused test passed on rerun (18 checks). The
+original full-run log and successful retest log are included. OpenUSD usdrecord
+was unavailable, so the optional real-renderer check self-skipped; the bridge
+protocol was tested through its stand-in helper.
 
-The broad run used a frozen native executable while final text/layout adjustments were linked. The final native build was checked for actual deformer handle dragging, numeric preview, reset, accept, cancel, undo/redo, unlocked pivot and sticky placement. Final calibration, idle/stroke timing, hardware profile, crash logging, gallery and shortcut checks passed. The gallery fixture now expects 22 merged recipes rather than 21, preserving the earlier clay recipe and the newer upstream one. A crash-log launch initially failed because the validation target lost execute permission after linking; its rerun through an executable copy passed. Raw logs and the final rerun results are in evidence/.
+UI coverage
+rz_brush_picker, rz_merge, rz_reference, rz_legacy, update_check, self_update, polygon_mode, polygon_extrude, polygon_inset, polygon_bevel, polygon_span, poly_edge_loop, split_view, render_lights, render_lights_balance, hdri_add_and_lock, orientation_widget, primitives_kit, scatter, curve_edit, cloth_drape_wind, remesh_facegroups, refresh_topology, stroke_latch_off, select_shape_leftover, typed_intensity, shift_smooth_brushes, shift_paint_channels, stencil_outside, my_panel_controls, shelves_anything, clean_view, sculpt_basics, navigation, parts, extract_mirror, timeline, gizmo, radial_symmetry, brush_settings, cut_tool, view_controls, stencil, deformation_ops, cloth_brush, cloth_drape, edge_select, linked_duplicate, part_folders, tube, ctrl_brushes, brush_falloff_options, pen_pressure_per_brush, viewport_cursor, view_axes, view_gizmo_size, reference_images, modifier_brush, part_boolean, my_panel, my_panel_paths, origin_frame, view_shadows, smooth_peaks, crisp_flatten, mask_circle, cut_circle, select_circle, tube_modifiers, python_console, python_ui, python_startup, garments_drape
 
-Guide validation: 54 pages and 69 images, links/anchors/font characters checked. Generated shortcuts and the 22-brush gallery index match the application. Menu and preview screenshots were reviewed; long gear labels were widened to fit.
+Replay coverage includes a recorded subtractive RZ Clay stroke replayed after
+selecting the native Move brush, restoring that selection afterward. It also
+checks modifier-mask replay and preserves a recorded Ctrl brush after the slot
+is reassigned to another brush. Reference-image opacity and mesh opacity roundtrip
+separately from Stencil projection. Cube tests include a 180-degree camera roll
+and Upright. Native Mirror, Extraction, Timeline, Cut and deformation stack,
+plus Cloth/Drape, linked Parts, folders, edge selection and Tube are covered.
+Retained coverage includes multi-image references, Parts booleans, My Panel,
+origin tools, viewport shadows, Smooth Peaks, Crisp Flatten, circle masking/cut/
+selection, Tube modifiers, garment draping and Python console/UI/startup scripts.
+The two reference systems survive the same project save/reopen independently.
+The main brush picker and Library Brush tab list RZClay, RZClayBuildUp, RZSmooth
+and RZDamStandard alongside the upstream brushes. RZ and native selection and
+brush settings remain independent. New coverage includes Polygon operations,
+Split view, four-light controls, HDRI import, the orientation widget, editable
+primitives, Scatter, curves, cloth wind, topology refresh, face-group remeshing,
+stroke latches, typed intensity, paint smoothing, custom shelves and Clean View.
+A focused core regression checks Contact Facing on all four RZ brushes.
 
-LIMITS
-Windows installer interaction, launching on Windows, GPU/driver behavior, phone connectivity and pen/tablet feel were not executed on this Linux build host. Use the Start menu Test Installation shortcut on your Windows machine, then try your own meshes and tablet. CPU/UI checks do not establish identical ZBrush behavior. GIZMO-DEFORMERS.md and CUT-CLIP-SLICE.md describe supported operations and limitations.
+Scope
+Windows runtime and installation were not executed on a Windows machine here.
+Run the supplied Test Installation shortcut after installing on your PC. It
+verifies package hashes, Python self-test, CLI project roundtrip and 22 selected UI scenarios.
+Nightly stress/performance suites were not run. Thirteen IPC, process or platform-dependent core tests were excluded from this
+offscreen validation run. X11 and Wayland drivers were omitted from the build.
+The excluded tests are:
+- ai_link_socket_permissions_and_disconnect
+- ai_link_long_runtime_folder_still_listens
+- ai_link_attach_end_to_end
+- discord_socket_owner_check
+- discord_session_with_a_fake_discord
+- discord_malformed_reply_closes
+- discord_reconnects_after_discord_restarts
+- discord_bursts_send_the_latest
+- discord_killed_process_closes_the_connection
+- exit_watchdog_ends_a_stuck_process
+- maya_link_server_pairs_and_streams
+- maya_link_python_client
+- linux_sdl_has_wayland_and_x11_drivers
+
+The updater fixtures verify the RZ installer-only policy. The original upstream
+updater/member-flow fixtures remain in source under tests/ui/upstream-update;
+their official-update behaviour is intentionally inactive in this custom build.
+
+The installer embeds the corresponding application source. Packaging verifies
+the archive, installed-file checksums and correspondence with the standalone
+source ZIP before delivery. GitHub has not been pushed by this release step.
+See support/validation for the detailed test results.

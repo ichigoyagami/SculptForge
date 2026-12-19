@@ -1,0 +1,1 @@
+workflows ok: release.yml pinned, INSIDERS_REPO_TOKEN only in environments (22 workflows)

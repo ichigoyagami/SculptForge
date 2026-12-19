@@ -1,0 +1,14 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+remember base = 1
+remember tris = 1200
+remember side = 100
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_span/shots/polygon-span-before.png
+poly_op failed: Span: the faces are one piece: select faces on two sides (Shift+click adds)
+remember typed = 1
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_span/shots/polygon-span.png
+UI scale 200%
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/polygon_span/shots/polygon-span-200.png
+UI scale 100%
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/polygon_span.sfui (215 frames)

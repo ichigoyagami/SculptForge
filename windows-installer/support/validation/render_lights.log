@@ -1,0 +1,18 @@
+OpenGL 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 on llvmpipe (LLVM 19.1.7, 256 bits)
+GL vendor Mesa, GLSL 4.50, max samples 4, texture buffer 134217728 texels, fragment uniforms 4096
+Threads: pool of 2 (hardware 9)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/lit-sphere-no-lights.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/lit-sphere-key.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/lit-sphere-key-fill-rim.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/lit-sphere-fill-shadows.png
+lights failed: lights: four lights at most (remove one first)
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/pbr-three-lights.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/pbr-shadow-strength-black.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/pbr-shadow-strength-half.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/material-lights.png
+Screenshot /workspace/scratch/5ad01a9b8127/validation/ui/render_lights/shots/material-four-lights.png
+lights failed: lights: no light to remove
+lights failed: lights: add is key, fill or rim
+lights failed: lights: no light yet (add=key, fill or rim)
+lights failed: lights: unknown colour 'notacolour' (a name, #rrggbb or r,g,b)
+PASS /workspace/scratch/5ad01a9b8127/sf/tests/ui/render_lights.sfui (143 frames)

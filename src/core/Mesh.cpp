@@ -8,7 +8,6 @@
 #include "core/ThreadPool.h"
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cmath>
 #include <tuple>
@@ -88,9 +87,9 @@ std::vector<glm::vec3>& Mesh::ensureColors(const glm::vec3& fill) {
     return colors;
 }
 
-std::vector<uint32_t>& Mesh::ensurePolygroups(uint32_t fill) {
-    if (polygroups.size() != triangles.size()) polygroups.assign(triangles.size(), fill);
-    return polygroups;
+std::vector<uint32_t>& Mesh::ensureFaceGroups(uint32_t fill) {
+    if (facegroups.size() != triangles.size()) facegroups.assign(triangles.size(), fill);
+    return facegroups;
 }
 
 std::vector<uint8_t>& Mesh::ensureHidden() {
@@ -101,6 +100,11 @@ std::vector<uint8_t>& Mesh::ensureHidden() {
 std::vector<uint32_t>& Mesh::ensureQuadPartners() {
     if (quadPartners.size() != triangles.size()) quadPartners.assign(triangles.size(), kNoQuad);
     return quadPartners;
+}
+
+std::vector<float>& Mesh::ensureCreases() {
+    if (creases.size() != triangles.size() * 3) creases.assign(triangles.size() * 3, 0.0f);
+    return creases;
 }
 
 void Mesh::pairQuad(uint32_t t, uint32_t u) {
@@ -153,10 +157,11 @@ size_t Mesh::quadCount() const {
 void Mesh::sanitizeAttributes() {
     if (!mask.empty() && mask.size() != positions.size()) clearMask();
     if (!colors.empty() && colors.size() != positions.size()) clearColors();
-    if (!polygroups.empty() && polygroups.size() != triangles.size()) clearPolygroups();
+    if (!facegroups.empty() && facegroups.size() != triangles.size()) clearFaceGroups();
     if (!hidden.empty() && hidden.size() != triangles.size()) clearHidden();
     if (!uvs.empty() && uvs.size() != triangles.size() * 3) std::vector<glm::vec2>().swap(uvs);
     if (!uvFlags.empty() && uvFlags.size() != triangles.size() * 3) std::vector<uint8_t>().swap(uvFlags);
+    if (!creases.empty() && creases.size() != triangles.size() * 3) clearCreases();
     if (!quadPartners.empty() && quadPartners.size() != triangles.size()) clearQuads();
     // Quad pairs must be mutual and share an edge: unpair anything an edit or a malformed file left behind.
     bool anyQuad = false;
@@ -623,28 +628,7 @@ void Mesh::recomputeAllNormals() {
         poolFor(positions.size(), [&](size_t b, size_t e) {
             for (size_t v = b; v < e; ++v) {
                 glm::vec3 sum(0.0f);
-            if (!hasQuads()) {
-                for (uint32_t ti : vertexTriangles(v)) sum += faceNormal(positions, triangles[ti]);
-            } else {
-                const auto incident = vertexTriangles(v);
-                std::array<uint32_t, 64> small;
-                std::vector<uint32_t> large;
-                if (incident.size() > small.size()) large.resize(incident.size());
-                uint32_t* faces = large.empty() ? small.data() : large.data();
-                size_t count = 0;
-                for (uint32_t t : incident) {
-                    const uint32_t u = quadPartnerAt(t);
-                    faces[count++] = u == kNoQuad ? t : std::min(t, u);
-                }
-                std::sort(faces, faces + count);
-                count = size_t(std::unique(faces, faces + count) - faces);
-                for (size_t f = 0; f < count; ++f) {
-                    const uint32_t t = faces[f], u = quadPartnerAt(t);
-                    sum += u == kNoQuad ? faceNormal(positions, triangles[t])
-                        : faceNormal(positions, triangles[t]) + faceNormal(positions, triangles[u]);
-                }
-            }
-
+                for (uint32_t t : vertexTriangles(uint32_t(v))) sum += faceNormal(positions, triangles[t]);
                 const float len = glm::length(sum);
                 normals[v] = len > 1e-20f ? sum / len : glm::vec3(0, 1, 0);
             }
@@ -657,14 +641,8 @@ void Mesh::recomputeAllNormals() {
         for (size_t i = b; i < e; ++i) faces[i] = faceNormal(positions, triangles[i]);
     }, 1 << 16);
     normals.assign(positions.size(), glm::vec3(0.0f));
-    for (uint32_t i = 0; i < triangles.size(); ++i) {
-        glm::uvec4 face;
-        const int count = exportFace(i, face);
-        if (!count) continue;
-        const uint32_t partner = quadPartnerAt(i);
-        const glm::vec3 normal = count == 4 ? faces[i] + faces[partner] : faces[i];
-        for (int c = 0; c < count; ++c) normals[face[c]] += normal;
-    }
+    for (size_t i = 0; i < triangles.size(); ++i)
+        for (int c = 0; c < 3; ++c) normals[triangles[i][c]] += faces[i];
     poolFor(normals.size(), [&](size_t b, size_t e) {
         for (size_t v = b; v < e; ++v) {
             glm::vec3& n = normals[v];
@@ -685,10 +663,6 @@ void Mesh::updateNormals(std::span<const uint32_t> verts, float* curvature) {
             const uint32_t v = verts[i];
             set.insertLocal(v);
             for (uint32_t u : neighbors(v)) set.insertLocal(u);
-            if (hasQuads()) for (uint32_t t : vertexTriangles(v)) {
-                const uint32_t u = quadPartnerAt(t);
-                if (u != kNoQuad) for (int c = 0; c < 3; ++c) set.insertLocal(triangles[u][c]);
-            }
         }
     });
     finishNormals(curvature);
@@ -762,30 +736,31 @@ void Mesh::finishNormals(float* curvature, bool computeNormals) {
                 }
             const uint32_t v = scratchVerts_[i];
             glm::vec3 sum(0.0f);
-            if (!hasQuads()) {
+            if (!curvature) {
                 for (uint32_t ti : vertexTriangles(v)) sum += faceNormal(positions, triangles[ti]);
-            } else {
-                const auto incident = vertexTriangles(v);
-                std::array<uint32_t, 64> small;
-                std::vector<uint32_t> large;
-                if (incident.size() > small.size()) large.resize(incident.size());
-                uint32_t* faces = large.empty() ? small.data() : large.data();
-                size_t count = 0;
-                for (uint32_t t : incident) {
-                    const uint32_t u = quadPartnerAt(t);
-                    faces[count++] = u == kNoQuad ? t : std::min(t, u);
-                }
-                std::sort(faces, faces + count);
-                count = size_t(std::unique(faces, faces + count) - faces);
-                for (size_t f = 0; f < count; ++f) {
-                    const uint32_t t = faces[f], u = quadPartnerAt(t);
-                    sum += u == kNoQuad ? faceNormal(positions, triangles[t])
-                        : faceNormal(positions, triangles[t]) + faceNormal(positions, triangles[u]);
-                }
+                const float len = glm::length(sum);
+                if (len > 1e-20f) normals[v] = sum / len;
+                continue;
+            }
+            // With the cavity term (curvatureAt) from the same corners.
+            const glm::vec3 p = positions[v];
+            glm::vec3 around(0.0f);
+            float edges = 0.0f;
+            uint32_t corners = 0;
+            for (uint32_t ti : vertexTriangles(v)) {
+                const glm::uvec3& t = triangles[ti];
+                sum += faceNormal(positions, t);
+                for (int k = 0; k < 3; ++k)
+                    if (t[k] != v) {
+                        const glm::vec3& q = positions[t[k]];
+                        around += q;
+                        edges += glm::distance(q, p);
+                        ++corners;
+                    }
             }
             const float len = glm::length(sum);
-            normals[v] = len > 1e-20f ? sum / len : glm::vec3(0,1,0);
-            if (curvature) curvature[v] = curvatureAt(v);
+            if (len > 1e-20f) normals[v] = sum / len;
+            curvature[v] = corners && edges > 0.0f ? glm::dot(normals[v], around - p * float(corners)) / edges : 0.0f;
         }
     }, 4096);
 }
@@ -852,8 +827,8 @@ AABB Mesh::bounds() const {
 
 size_t Mesh::memoryBytes() const {
     auto bytes = [](const auto& v) { return v.capacity() * sizeof(v[0]); };
-    size_t n = bytes(morphTarget) + bytes(positions) + bytes(normals) + bytes(triangles) + bytes(mask) + bytes(colors) + bytes(polygroups) +
-               bytes(hidden) + bytes(uvs) + bytes(uvFlags) + bytes(quadPartners) + bytes(base) + bytes(paintBase) + bytes(adjOffsets_) +
+    size_t n = bytes(positions) + bytes(normals) + bytes(triangles) + bytes(mask) + bytes(colors) + bytes(facegroups) +
+               bytes(hidden) + bytes(uvs) + bytes(uvFlags) + bytes(creases) + bytes(quadPartners) + bytes(base) + bytes(paintBase) + bytes(adjOffsets_) +
                bytes(adjList_) + bytes(vtOffsets_) + bytes(vtList_) + bytes(adjEnds_) + bytes(adjCaps_) + bytes(vtEnds_) + bytes(vtCaps_) + normalBits_.memoryBytes() + bytes(scratchVerts_) + bytes(dirtyBlocks) + bytes(dirtyBits);
     for (const auto& l : layers) n += bytes(l.delta);
     for (const auto& l : paintLayers) n += bytes(l.color) + bytes(l.alpha);
@@ -863,17 +838,19 @@ size_t Mesh::memoryBytes() const {
 
 static void laplacianStep(Mesh& m, float lambda, std::vector<glm::vec3>& next) {
     next.resize(m.vertexCount());
-    for (uint32_t v = 0; v < m.vertexCount(); ++v) {
-        auto ring = m.neighbors(v);
-        if (ring.empty()) {
-            next[v] = m.positions[v];
-            continue;
+    poolFor(m.vertexCount(), [&](size_t b, size_t e) {
+        for (uint32_t v = uint32_t(b); v < uint32_t(e); ++v) {
+            auto ring = m.neighbors(v);
+            if (ring.empty()) {
+                next[v] = m.positions[v];
+                continue;
+            }
+            glm::vec3 avg(0.0f);
+            for (uint32_t n : ring) avg += m.positions[n];
+            avg /= float(ring.size());
+            next[v] = glm::mix(m.positions[v], avg, lambda);
         }
-        glm::vec3 avg(0.0f);
-        for (uint32_t n : ring) avg += m.positions[n];
-        avg /= float(ring.size());
-        next[v] = glm::mix(m.positions[v], avg, lambda);
-    }
+    }, 1 << 14);
     m.positions.swap(next);
 }
 
@@ -918,7 +895,8 @@ Mesh weldImported(const Mesh& m, const std::vector<SculptLayer>& layers) {
         if (vColors) welded.colors.push_back(m.colors[v]);
     }
     const size_t nt = m.triangles.size();
-    const bool tGroups = m.polygroups.size() == nt, tHidden = m.hidden.size() == nt, tUvs = m.uvs.size() == nt * 3;
+    const bool tGroups = m.facegroups.size() == nt, tHidden = m.hidden.size() == nt, tUvs = m.uvs.size() == nt * 3;
+    const bool tCreases = m.creases.size() == nt * 3;
     std::vector<uint32_t> newTriangle(m.hasQuads() ? nt : 0, Mesh::kNoQuad);
     for (size_t ti = 0; ti < nt; ++ti) {
         const auto& t = m.triangles[ti];
@@ -926,9 +904,12 @@ Mesh weldImported(const Mesh& m, const std::vector<SculptLayer>& layers) {
         if (nt3.x == nt3.y || nt3.y == nt3.z || nt3.x == nt3.z) continue;
         if (!newTriangle.empty()) newTriangle[ti] = uint32_t(welded.triangles.size());
         welded.triangles.push_back(nt3);
-        if (tGroups) welded.polygroups.push_back(m.polygroups[ti]);
+        if (tGroups) welded.facegroups.push_back(m.facegroups[ti]);
         if (tHidden) welded.hidden.push_back(m.hidden[ti]);
         if (tUvs) welded.uvs.insert(welded.uvs.end(), m.uvs.begin() + std::ptrdiff_t(ti * 3), m.uvs.begin() + std::ptrdiff_t(ti * 3 + 3));
+        if (tCreases)
+            welded.creases.insert(welded.creases.end(), m.creases.begin() + std::ptrdiff_t(ti * 3),
+                                  m.creases.begin() + std::ptrdiff_t(ti * 3 + 3));
     }
     if (!newTriangle.empty()) remapQuads(m, newTriangle, welded);
     if (!layers.empty()) {
@@ -990,9 +971,9 @@ glm::vec3 linearToSrgb(const glm::vec3& c) {
     return out;
 }
 
-void transferVertexAttributes(const Mesh& src, Mesh& dst) {
+void transferVertexAttributes(const Mesh& src, Mesh& dst, bool withColors) {
     const bool wantMask = src.mask.size() == src.positions.size() && !src.mask.empty();
-    const bool wantColors = src.colors.size() == src.positions.size() && !src.colors.empty();
+    const bool wantColors = withColors && src.colors.size() == src.positions.size() && !src.colors.empty();
     if ((!wantMask && !wantColors) || dst.positions.empty()) return;
 
     // Uniform hash grid with about one source vertex per cell.
@@ -1018,55 +999,39 @@ void transferVertexAttributes(const Mesh& src, Mesh& dst) {
 
     if (wantMask) dst.mask.assign(dst.positions.size(), 0.0f);
     if (wantColors) dst.colors.assign(dst.positions.size(), glm::vec3(1.0f));
-    for (size_t i = 0; i < dst.positions.size(); ++i) {
-        const glm::vec3 p = dst.positions[i];
-        const glm::ivec3 c = cellOf(p);
-        const glm::vec3 outside = glm::max(glm::max(box.min - p, p - box.max), glm::vec3(0.0f));
-        const int maxRing = gridCells + int(std::ceil(glm::length(outside) / cell));
-        float best = std::numeric_limits<float>::max();
-        uint32_t bestV = 0;
-        // Search shells of growing Chebyshev radius; stop once nothing closer can remain.
-        for (int r = 0; r <= maxRing; ++r) {
-            for (int dz = -r; dz <= r; ++dz)
-                for (int dy = -r; dy <= r; ++dy)
-                    for (int dx = -r; dx <= r; ++dx) {
-                        if (std::max({std::abs(dx), std::abs(dy), std::abs(dz)}) != r) continue;
-                        auto it = grid.find(key(c + glm::ivec3(dx, dy, dz)));
-                        if (it == grid.end()) continue;
-                        for (uint32_t v : it->second) {
-                            const glm::vec3 d = src.positions[v] - p;
-                            const float d2 = glm::dot(d, d);
-                            if (d2 < best) {
-                                best = d2;
-                                bestV = v;
+    // Each new vertex searches on its own: blocks in parallel.
+    poolFor(dst.positions.size(), [&](size_t b, size_t e) {
+        for (size_t i = b; i < e; ++i) {
+            const glm::vec3 p = dst.positions[i];
+            const glm::ivec3 c = cellOf(p);
+            const glm::vec3 outside = glm::max(glm::max(box.min - p, p - box.max), glm::vec3(0.0f));
+            const int maxRing = gridCells + int(std::ceil(glm::length(outside) / cell));
+            float best = std::numeric_limits<float>::max();
+            uint32_t bestV = 0;
+            // Search shells of growing Chebyshev radius; stop once nothing closer can remain.
+            for (int r = 0; r <= maxRing; ++r) {
+                for (int dz = -r; dz <= r; ++dz)
+                    for (int dy = -r; dy <= r; ++dy)
+                        for (int dx = -r; dx <= r; ++dx) {
+                            if (std::max({std::abs(dx), std::abs(dy), std::abs(dz)}) != r) continue;
+                            auto it = grid.find(key(c + glm::ivec3(dx, dy, dz)));
+                            if (it == grid.end()) continue;
+                            for (uint32_t v : it->second) {
+                                const glm::vec3 d = src.positions[v] - p;
+                                const float d2 = glm::dot(d, d);
+                                if (d2 < best) {
+                                    best = d2;
+                                    bestV = v;
+                                }
                             }
                         }
-                    }
-            if (best < std::numeric_limits<float>::max() && std::sqrt(best) <= float(r) * cell) break;
+                if (best < std::numeric_limits<float>::max() && std::sqrt(best) <= float(r) * cell) break;
+            }
+            if (wantMask) dst.mask[i] = src.mask[bestV];
+            if (wantColors) dst.colors[i] = src.colors[bestV];
         }
-        if (wantMask) dst.mask[i] = src.mask[bestV];
-        if (wantColors) dst.colors[i] = src.colors[bestV];
-    }
+    }, 1 << 13);
     dst.markAllDirty();
-}
-
-IndexRing Mesh::surfaceNeighbors(uint32_t v) const {
-    if (!hasQuads()) return neighbors(v);
-    IndexRing ring;
-    for (uint32_t t : vertexTriangles(v)) {
-        const uint32_t partner = quadPartnerAt(t);
-        const int diagonal = partner == kNoQuad ? -1 : quadDiagonal(t, partner);
-        const auto tri = triangles[t];
-        for (int e = 0; e < 3; ++e) {
-            const uint32_t a = tri[e], b = tri[(e + 1) % 3];
-            if (e == diagonal || (a != v && b != v)) continue;
-            const uint32_t n = a == v ? b : a;
-            if (ring.size_ < IndexRing::kCapacity && std::find(ring.buf_, ring.buf_ + ring.size_, n) == ring.buf_ + ring.size_)
-                ring.buf_[ring.size_++] = n;
-        }
-    }
-    std::sort(ring.buf_, ring.buf_ + ring.size_);
-    return ring;
 }
 
 } // namespace sf

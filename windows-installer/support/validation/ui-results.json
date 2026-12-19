@@ -1,0 +1,367 @@
+[
+  {
+    "name": "rz_brush_picker",
+    "exit": 0,
+    "seconds": 4.19
+  },
+  {
+    "name": "rz_merge",
+    "exit": 0,
+    "seconds": 2.1
+  },
+  {
+    "name": "rz_reference",
+    "exit": 0,
+    "seconds": 3.88
+  },
+  {
+    "name": "rz_legacy",
+    "exit": 0,
+    "seconds": 2.65
+  },
+  {
+    "name": "update_check",
+    "exit": 0,
+    "seconds": 1.45
+  },
+  {
+    "name": "self_update",
+    "exit": 0,
+    "seconds": 1.62
+  },
+  {
+    "name": "polygon_mode",
+    "exit": 0,
+    "seconds": 3.56
+  },
+  {
+    "name": "polygon_extrude",
+    "exit": 0,
+    "seconds": 3.29
+  },
+  {
+    "name": "polygon_inset",
+    "exit": 0,
+    "seconds": 3.01
+  },
+  {
+    "name": "polygon_bevel",
+    "exit": 0,
+    "seconds": 2.22
+  },
+  {
+    "name": "polygon_span",
+    "exit": 0,
+    "seconds": 2.36
+  },
+  {
+    "name": "poly_edge_loop",
+    "exit": 0,
+    "seconds": 2.13
+  },
+  {
+    "name": "split_view",
+    "exit": 0,
+    "seconds": 1.42
+  },
+  {
+    "name": "render_lights",
+    "exit": 0,
+    "seconds": 4.68
+  },
+  {
+    "name": "render_lights_balance",
+    "exit": 0,
+    "seconds": 2.49
+  },
+  {
+    "name": "hdri_add_and_lock",
+    "exit": 0,
+    "seconds": 3.05
+  },
+  {
+    "name": "orientation_widget",
+    "exit": 0,
+    "seconds": 2.36
+  },
+  {
+    "name": "primitives_kit",
+    "exit": 0,
+    "seconds": 1.75
+  },
+  {
+    "name": "scatter",
+    "exit": 0,
+    "seconds": 5.89
+  },
+  {
+    "name": "curve_edit",
+    "exit": 0,
+    "seconds": 2.06
+  },
+  {
+    "name": "cloth_drape_wind",
+    "exit": 0,
+    "seconds": 4.45
+  },
+  {
+    "name": "remesh_facegroups",
+    "exit": 0,
+    "seconds": 4.82
+  },
+  {
+    "name": "refresh_topology",
+    "exit": 0,
+    "seconds": 1.35
+  },
+  {
+    "name": "stroke_latch_off",
+    "exit": 0,
+    "seconds": 1.28
+  },
+  {
+    "name": "select_shape_leftover",
+    "exit": 0,
+    "seconds": 2.3
+  },
+  {
+    "name": "typed_intensity",
+    "exit": 0,
+    "seconds": 1.19
+  },
+  {
+    "name": "shift_smooth_brushes",
+    "exit": 0,
+    "seconds": 5.11
+  },
+  {
+    "name": "shift_paint_channels",
+    "exit": 0,
+    "seconds": 6.17
+  },
+  {
+    "name": "stencil_outside",
+    "exit": 0,
+    "seconds": 1.83
+  },
+  {
+    "name": "my_panel_controls",
+    "exit": 0,
+    "seconds": 1.41
+  },
+  {
+    "name": "shelves_anything",
+    "exit": 0,
+    "seconds": 1.72
+  },
+  {
+    "name": "clean_view",
+    "exit": 0,
+    "seconds": 1.38
+  },
+  {
+    "name": "sculpt_basics",
+    "exit": 0,
+    "seconds": 1.59
+  },
+  {
+    "name": "navigation",
+    "exit": 0,
+    "seconds": 1.23
+  },
+  {
+    "name": "parts",
+    "exit": 0,
+    "seconds": 3.13
+  },
+  {
+    "name": "extract_mirror",
+    "exit": 0,
+    "seconds": 2.08
+  },
+  {
+    "name": "timeline",
+    "exit": 0,
+    "seconds": 1.43
+  },
+  {
+    "name": "gizmo",
+    "exit": 0,
+    "seconds": 2.93
+  },
+  {
+    "name": "radial_symmetry",
+    "exit": 0,
+    "seconds": 2.27
+  },
+  {
+    "name": "brush_settings",
+    "exit": 0,
+    "seconds": 1.32
+  },
+  {
+    "name": "cut_tool",
+    "exit": 0,
+    "seconds": 1.97
+  },
+  {
+    "name": "view_controls",
+    "exit": 0,
+    "seconds": 3.31
+  },
+  {
+    "name": "stencil",
+    "exit": 0,
+    "seconds": 1.92
+  },
+  {
+    "name": "deformation_ops",
+    "exit": 0,
+    "seconds": 1.54
+  },
+  {
+    "name": "cloth_brush",
+    "exit": 0,
+    "seconds": 7.64
+  },
+  {
+    "name": "cloth_drape",
+    "exit": 0,
+    "seconds": 6.34
+  },
+  {
+    "name": "edge_select",
+    "exit": 0,
+    "seconds": 6.17
+  },
+  {
+    "name": "linked_duplicate",
+    "exit": 0,
+    "seconds": 1.98
+  },
+  {
+    "name": "part_folders",
+    "exit": 0,
+    "seconds": 1.99
+  },
+  {
+    "name": "tube",
+    "exit": 0,
+    "seconds": 3.94
+  },
+  {
+    "name": "ctrl_brushes",
+    "exit": 0,
+    "seconds": 6.09
+  },
+  {
+    "name": "brush_falloff_options",
+    "exit": 0,
+    "seconds": 4.7
+  },
+  {
+    "name": "pen_pressure_per_brush",
+    "exit": 0,
+    "seconds": 3.72
+  },
+  {
+    "name": "viewport_cursor",
+    "exit": 0,
+    "seconds": 1.2
+  },
+  {
+    "name": "view_axes",
+    "exit": 0,
+    "seconds": 3.5
+  },
+  {
+    "name": "view_gizmo_size",
+    "exit": 0,
+    "seconds": 1.43
+  },
+  {
+    "name": "reference_images",
+    "exit": 0,
+    "seconds": 2.42
+  },
+  {
+    "name": "modifier_brush",
+    "exit": 0,
+    "seconds": 1.55
+  },
+  {
+    "name": "part_boolean",
+    "exit": 0,
+    "seconds": 1.43
+  },
+  {
+    "name": "my_panel",
+    "exit": 0,
+    "seconds": 1.42
+  },
+  {
+    "name": "my_panel_paths",
+    "exit": 0,
+    "seconds": 1.02
+  },
+  {
+    "name": "origin_frame",
+    "exit": 0,
+    "seconds": 1.32
+  },
+  {
+    "name": "view_shadows",
+    "exit": 0,
+    "seconds": 2.61
+  },
+  {
+    "name": "smooth_peaks",
+    "exit": 0,
+    "seconds": 2.81
+  },
+  {
+    "name": "crisp_flatten",
+    "exit": 0,
+    "seconds": 10.03
+  },
+  {
+    "name": "mask_circle",
+    "exit": 0,
+    "seconds": 2.2
+  },
+  {
+    "name": "cut_circle",
+    "exit": 0,
+    "seconds": 2.36
+  },
+  {
+    "name": "select_circle",
+    "exit": 0,
+    "seconds": 1.56
+  },
+  {
+    "name": "tube_modifiers",
+    "exit": 0,
+    "seconds": 2.12
+  },
+  {
+    "name": "python_console",
+    "exit": 0,
+    "seconds": 1.74
+  },
+  {
+    "name": "python_ui",
+    "exit": 0,
+    "seconds": 1.43
+  },
+  {
+    "name": "python_startup",
+    "exit": 0,
+    "seconds": 3.87
+  },
+  {
+    "name": "garments_drape",
+    "exit": 0,
+    "seconds": 12.65
+  }
+]

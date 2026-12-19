@@ -4,7 +4,7 @@
 #include "core/Commands.h"
 #include "core/Micro.h"
 #include "core/Multires.h"
-#include "core/Polygroups.h"
+#include "core/FaceGroups.h"
 #include "core/ScreenSelect.h"
 #include "core/Sculpt.h"
 #include <algorithm>
@@ -18,7 +18,7 @@ struct Plane{glm::vec3 n;float offset;};
 uint64_t edgeKey(uint32_t a,uint32_t b){return (uint64_t(std::min(a,b))<<32)|std::max(a,b);}
 // Intersections are shared by index, retaining a connected surface across Slice.
 Mesh bisect(const Mesh& src,const Plane& plane){
- Mesh out=src;out.triangles.clear();out.uvs.clear();out.uvFlags.clear();out.polygroups.clear();out.hidden.clear();out.clearQuads();out.morphTarget.clear();out.morphTopologyKey=0;
+ Mesh out=src;out.triangles.clear();out.uvs.clear();out.uvFlags.clear();out.facegroups.clear();out.hidden.clear();out.clearQuads();out.selectionSets.reset();
  const float eps=std::max(glm::length(src.bounds().extent()),.001f)*1e-6f;
  std::vector<float> dist(src.vertexCount());for(uint32_t v=0;v<src.vertexCount();++v){float d=glm::dot(plane.n,src.positions[v])-plane.offset;dist[v]=std::abs(d)<eps?0:d;}
  std::unordered_map<uint64_t,uint32_t> cuts;
@@ -39,7 +39,7 @@ Mesh bisect(const Mesh& src,const Plane& plane){
   auto tri=src.triangles[ti];bool above=false,below=false;for(int j=0;j<3;++j){above|=dist[tri[j]]>0;below|=dist[tri[j]]<0;}
   auto emit=[&](const std::vector<Corner>& poly){uint32_t first=uint32_t(out.triangleCount());
    for(size_t j=1;j+1<poly.size();++j){if(poly[0].v==poly[j].v || poly[0].v==poly[j+1].v || poly[j].v==poly[j+1].v)continue;
-    out.triangles.push_back({poly[0].v,poly[j].v,poly[j+1].v});out.polygroups.push_back(src.polygroupAt(ti));out.hidden.push_back(src.triangleHidden(ti));
+    out.triangles.push_back({poly[0].v,poly[j].v,poly[j+1].v});out.facegroups.push_back(src.facegroupAt(ti));out.hidden.push_back(src.triangleHidden(ti));
     if(src.hasUvs()){out.uvs.push_back(poly[0].uv);out.uvs.push_back(poly[j].uv);out.uvs.push_back(poly[j+1].uv);}}
    if(poly.size()==4 && out.triangleCount()==first+2)out.pairQuad(first,first+1);
   };
@@ -52,9 +52,9 @@ Mesh bisect(const Mesh& src,const Plane& plane){
  if(out.hasQuads())out.quadPartners.resize(out.triangleCount(),Mesh::kNoQuad);if(!src.hasHidden())out.hidden.clear();return out;
 }
 void groupsForRegion(Mesh& out,const std::function<bool(glm::vec3)>& inside){
- uint32_t next=nextPolygroupId(out);std::map<uint32_t,uint32_t> groups;out.ensurePolygroups();
+ uint32_t next=nextFaceGroupId(out);std::map<uint32_t,uint32_t> groups;out.ensureFaceGroups();
  for(uint32_t t=0;t<out.triangleCount();++t){if(out.triangleHidden(t))continue;auto tri=out.triangles[t];auto center=(out.positions[tri.x]+out.positions[tri.y]+out.positions[tri.z])/3.f;
-  if(inside(center)){auto old=out.polygroups[t];if(!groups.count(old))groups[old]=next++;out.polygroups[t]=groups[old];}}
+  if(inside(center)){auto old=out.facegroups[t];if(!groups.count(old))groups[old]=next++;out.facegroups[t]=groups[old];}}
  out.rebuildTopology();out.recomputeAllNormals();
 }
 float cross(glm::vec2 a,glm::vec2 b){return a.x*b.y-a.y*b.x;}
@@ -88,7 +88,7 @@ void registerProfileTools(CommandRegistry& registry){using T=ParamSpec::Type;
   if(hasMicro(doc.mesh) || subdivLevelCount(doc.mesh)>0)return {false,"Bake Micro or remove subdivision levels before Slice"};
   std::string raw=argString(args,"normal");std::replace(raw.begin(),raw.end(),',',' ');std::istringstream in(raw);glm::vec3 n;if(!(in>>n.x>>n.y>>n.z))return {false,"Invalid slice normal"};
   std::string error;auto out=slicePlane(doc.mesh,n,float(argNumber(args,"offset",0)),error);if(!error.empty())return {false,error};
-  if(out.triangles==doc.mesh.triangles && out.polygroups==doc.mesh.polygroups)return {true,"Slice: nothing crossed"};
+  if(out.triangles==doc.mesh.triangles && out.facegroups==doc.mesh.facegroups)return {true,"Slice: nothing crossed"};
   doc.replaceMeshUndoable(std::move(out),"Slice");return {true,"Slice: both sides retained with new PolyGroups"};}});
  for(const std::string operation:{"clip_profile","knife_profile","slice_profile"})registry.add({operation,"Screen profile: Clip moves points, Knife cuts and caps, Slice retains both sides as PolyGroups.",
  {{"points",T::String,"2 to 96 NDC x,y pairs",true},{"view_proj",T::String,"View-projection matrix",false},{"closed",T::Bool,"Closed polygon",false},{"invert",T::Bool,"Reverse the side",false},{"symmetry",T::String,"Mirror axes xyz (Clip/Knife only)",false}},

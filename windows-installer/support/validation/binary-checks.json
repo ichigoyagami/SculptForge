@@ -1,0 +1,39 @@
+{
+  "windows": [
+    {
+      "path": "staged/bin/python3.dll",
+      "bytes": 58368,
+      "sha256": "4450d34b4c6779d83b42959085b2a1d30a21a1c511b44e365c1e36e68320782c"
+    },
+    {
+      "path": "staged/bin/python313.dll",
+      "bytes": 6132736,
+      "sha256": "915115919e80b94ff82207a74c161ccda71563ae1f5a9b6c5ff8c791b63f90cc"
+    },
+    {
+      "path": "staged/bin/sculptforge-cli.exe",
+      "bytes": 20615168,
+      "sha256": "f2a6591a43a25e9613e13dc0d3a31839a252a25899cd4fbe20c6c9188c835361"
+    },
+    {
+      "path": "staged/bin/sculptforge.exe",
+      "bytes": 48646656,
+      "sha256": "e89ffc1a3e61dfbf4a4be6afb7cce1ec3a1eb0d1440a58ad9c4129cd83fb0e91"
+    },
+    {
+      "path": "staged/bin/sculptforge_pyhost.dll",
+      "bytes": 780288,
+      "sha256": "85ea9df74cbef2589e6b0da3b3fbac68cd1733379a904edeecec5d9e82f2b0c8"
+    },
+    {
+      "path": "staged/bin/vcruntime140.dll",
+      "bytes": 103936,
+      "sha256": "f18b2e10bce61f9d9b721561c165c4d2486b30fc486d62d5a6e45ed76049c252"
+    },
+    {
+      "path": "staged/bin/vcruntime140_1.dll",
+      "bytes": 29184,
+      "sha256": "fe4f518343d41037b301396397b19be2ecf6afecc2ab4b965fbf6579c092b8dd"
+    }
+  ]
+}
