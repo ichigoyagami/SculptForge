@@ -15,8 +15,11 @@ When history.json is first created, downloads of releases published today are co
 have happened today); everything older goes to "before".
 """
 import argparse
+import http.client
 import json
 import os
+import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -25,23 +28,38 @@ from zoneinfo import ZoneInfo
 REPO = "islandmed/SculptForge"
 ZONE = ZoneInfo("America/Vancouver")
 SKIP = {"SHA256SUMS.txt"}  # checksums are not a download of the app
+RELEASES_PER_PAGE = 20  # release bodies can make a 100-release response several MB
+REQUEST_ATTEMPTS = 4
+RETRY_HTTP = {408, 429, 500, 502, 503, 504}
 
 
 def get(url, token=None):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "sculptforge-download-stats"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    try:
-        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        raise SystemExit(f"{url}: HTTP {e.code}: {e.read().decode(errors='replace')[:500]}")
+    for attempt in range(1, REQUEST_ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            error = f"HTTP {e.code}: {e.reason}"
+            e.close()
+            if e.code not in RETRY_HTTP:
+                raise SystemExit(f"{url}: {error}") from e
+        except (http.client.IncompleteRead, urllib.error.URLError, TimeoutError,
+                ConnectionError, json.JSONDecodeError) as e:
+            error = f"{type(e).__name__}: {e}"
+        if attempt == REQUEST_ATTEMPTS:
+            raise SystemExit(f"{url}: failed after {attempt} attempts: {error}")
+        delay = 2 ** (attempt - 1)
+        print(f"{url}: {error}; retrying in {delay}s ({attempt}/{REQUEST_ATTEMPTS})", file=sys.stderr)
+        time.sleep(delay)
 
 
 def release_files(token):
     """{"<tag>/<file>": (count, published_at)} for every published release file."""
     files, page = {}, 1
-    while releases := get(f"https://api.github.com/repos/{REPO}/releases?per_page=100&page={page}", token):
+    while releases := get(f"https://api.github.com/repos/{REPO}/releases?per_page={RELEASES_PER_PAGE}&page={page}", token):
         for rel in releases:
             if rel["draft"]:
                 continue
@@ -105,3 +123,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
