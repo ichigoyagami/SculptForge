@@ -247,7 +247,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ${{ vars.SF_RUNNER_LINUX || 'ubuntu-24.04' }}
-    container: ${{ matrix.image }}
+    container:
+      image: ${{ matrix.image }}
+      # Some Rocky images omit PATH; GITHUB_PATH must not hide the system shell.
+      env: { PATH: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" }
     strategy:
       fail-fast: false
       matrix:
